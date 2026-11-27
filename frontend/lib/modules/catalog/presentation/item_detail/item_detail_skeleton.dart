@@ -49,41 +49,51 @@ class ItemDetailSkeleton extends StatelessWidget {
     );
 
     if (isWide) {
-      return Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      return Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth:
+                itemDetailWideMaxContentWidth +
+                itemDetailWidePadding.horizontal,
+          ),
+          child: Padding(
+            padding: itemDetailWidePadding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  width: itemDetailWideCoverWidth,
-                  child: AspectRatio(
-                    aspectRatio: 3 / 4,
-                    child: block(height: double.infinity),
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: itemDetailWideCoverWidth,
+                      child: AspectRatio(
+                        aspectRatio: 3 / 4,
+                        child: block(height: double.infinity),
+                      ),
+                    ),
+                    const SizedBox(width: 40),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          backButton,
+                          const SizedBox(height: 12),
+                          titleAndCreator,
+                          const SizedBox(height: 20),
+                          details,
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 40),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      backButton,
-                      const SizedBox(height: 12),
-                      titleAndCreator,
-                      const SizedBox(height: 20),
-                      details,
-                    ],
-                  ),
-                ),
+                const SizedBox(height: 24),
+                block(height: 16),
+                const SizedBox(height: 8),
+                block(height: 16),
               ],
             ),
-            const SizedBox(height: 24),
-            block(height: 16),
-            const SizedBox(height: 8),
-            block(height: 16),
-          ],
+          ),
         ),
       );
     }

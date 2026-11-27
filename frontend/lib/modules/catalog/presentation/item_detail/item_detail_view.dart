@@ -8,6 +8,11 @@ import 'package:pixelarticons/pixel.dart';
 
 const itemDetailWideBreakpoint = 700.0;
 const itemDetailWideCoverWidth = 400.0;
+const itemDetailWideMaxContentWidth = 1100.0;
+const itemDetailWidePadding = EdgeInsets.symmetric(
+  horizontal: 32,
+  vertical: 24,
+);
 
 const itemDetailImageKey = Key('itemDetailImage');
 const itemDetailHeaderKey = Key('itemDetailHeader');
@@ -50,23 +55,20 @@ class ItemDetailView extends StatelessWidget {
     final isWide = MediaQuery.sizeOf(context).width >= itemDetailWideBreakpoint;
 
     if (isWide) {
-      return Padding(
-        padding: const EdgeInsets.all(16),
-        child: _WideLayout(
-          item: item,
-          onBack: onBack,
-          onEdit: onEdit,
-          onToggleCompleted: onToggleCompleted,
-          onTagTap: onTagTap,
-          onAuthorTap: onAuthorTap,
-          onPublisherTap: onPublisherTap,
-          onReferenceTap: onReferenceTap,
-          onCategoryTap: onCategoryTap,
-          onFormatTap: onFormatTap,
-          onYearTap: onYearTap,
-          onLanguageTap: onLanguageTap,
-          onTopicTap: onTopicTap,
-        ),
+      return _WideLayout(
+        item: item,
+        onBack: onBack,
+        onEdit: onEdit,
+        onToggleCompleted: onToggleCompleted,
+        onTagTap: onTagTap,
+        onAuthorTap: onAuthorTap,
+        onPublisherTap: onPublisherTap,
+        onReferenceTap: onReferenceTap,
+        onCategoryTap: onCategoryTap,
+        onFormatTap: onFormatTap,
+        onYearTap: onYearTap,
+        onLanguageTap: onLanguageTap,
+        onTopicTap: onTopicTap,
       );
     }
 
@@ -271,71 +273,80 @@ class _WideLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      padding: itemDetailWidePadding,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: itemDetailWideMaxContentWidth,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                width: itemDetailWideCoverWidth,
-                child: AspectRatio(
-                  aspectRatio: 3 / 4,
-                  child: _ItemHeroImage(
-                    item: item,
-                    onAuthorTap: onAuthorTap,
-                    showTopShade: false,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: itemDetailWideCoverWidth,
+                    child: AspectRatio(
+                      aspectRatio: 3 / 4,
+                      child: _ItemHeroImage(
+                        item: item,
+                        onAuthorTap: onAuthorTap,
+                        showTopShade: false,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 40),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+                  const SizedBox(width: 40),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        TextButton.icon(
-                          onPressed: onBack,
-                          icon: const Icon(Pixel.arrowleft),
-                          label: const Text('Back'),
+                        Row(
+                          children: [
+                            TextButton.icon(
+                              onPressed: onBack,
+                              icon: const Icon(Pixel.arrowleft),
+                              label: const Text('Back'),
+                            ),
+                            const Spacer(),
+                            TextButton.icon(
+                              onPressed: onEdit,
+                              icon: const Icon(Pixel.edit),
+                              label: const Text('Edit'),
+                            ),
+                          ],
                         ),
-                        const Spacer(),
-                        TextButton.icon(
-                          onPressed: onEdit,
-                          icon: const Icon(Pixel.edit),
-                          label: const Text('Edit'),
+                        const SizedBox(height: 12),
+                        _CompletedBadge(
+                          completed: item.completed,
+                          onTap: onToggleCompleted,
+                        ),
+                        const SizedBox(height: 20),
+                        _DetailFields(
+                          item: item,
+                          showDescription: false,
+                          onTagTap: onTagTap,
+                          onPublisherTap: onPublisherTap,
+                          onReferenceTap: onReferenceTap,
+                          onCategoryTap: onCategoryTap,
+                          onFormatTap: onFormatTap,
+                          onYearTap: onYearTap,
+                          onLanguageTap: onLanguageTap,
+                          onTopicTap: onTopicTap,
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    _CompletedBadge(
-                      completed: item.completed,
-                      onTap: onToggleCompleted,
-                    ),
-                    const SizedBox(height: 20),
-                    _DetailFields(
-                      item: item,
-                      showDescription: false,
-                      onTagTap: onTagTap,
-                      onPublisherTap: onPublisherTap,
-                      onReferenceTap: onReferenceTap,
-                      onCategoryTap: onCategoryTap,
-                      onFormatTap: onFormatTap,
-                      onYearTap: onYearTap,
-                      onLanguageTap: onLanguageTap,
-                      onTopicTap: onTopicTap,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+              if (item.description.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                _DescriptionSection(description: item.description),
+              ],
             ],
           ),
-          if (item.description.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            _DescriptionSection(description: item.description),
-          ],
-        ],
+        ),
       ),
     );
   }

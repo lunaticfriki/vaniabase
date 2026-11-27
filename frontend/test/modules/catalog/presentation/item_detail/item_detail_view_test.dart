@@ -48,7 +48,7 @@ void main() {
       final publisherPos = tester.getTopLeft(find.text('Publisher'));
       final descriptionPos = tester.getTopLeft(find.text('Description'));
 
-      expect(imageRect.topLeft, const Offset(16, 16));
+      expect(imageRect.top, closeTo(itemDetailWidePadding.top, 1));
       expect(imageRect.width, closeTo(itemDetailWideCoverWidth, 1));
       expect(imageRect.height, lessThan(600));
       expect(titleRect.left, greaterThanOrEqualTo(imageRect.left));
@@ -59,6 +59,28 @@ void main() {
       expect(publisherPos.dy, lessThan(imageRect.bottom));
       expect(descriptionPos.dy, greaterThan(imageRect.bottom));
       expect(descriptionPos.dx, closeTo(imageRect.left, 1));
+    },
+  );
+
+  testWidgets(
+    'wide screen: on a very large screen the content is capped and centered',
+    (tester) async {
+      tester.view.physicalSize = const Size(2560, 1440);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(buildApp());
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final imageLeft = tester.getRect(find.byKey(itemDetailImageKey)).left;
+      final editRight = tester.getTopRight(find.text('Edit')).dx;
+      final leftGap = imageLeft;
+      final rightGap = 2560 - editRight;
+
+      expect(leftGap, greaterThan(600));
+      expect((leftGap - rightGap).abs(), lessThan(40));
     },
   );
 
