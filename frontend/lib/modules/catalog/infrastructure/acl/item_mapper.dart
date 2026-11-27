@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:frontend/modules/catalog/application/item_read_model.dart';
+import 'package:frontend/modules/catalog/application/item/item_read_model.dart';
 
 class ItemMapper {
   static ItemReadModel toReadModel(String id, Map<String, dynamic> data) {

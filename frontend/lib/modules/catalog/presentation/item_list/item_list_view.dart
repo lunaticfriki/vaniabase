@@ -1,7 +1,7 @@
 import 'package:core/shared/pagination/page_result.dart';
 import 'package:flutter/material.dart';
-import 'package:frontend/modules/catalog/application/item_read_model.dart';
-import 'package:frontend/modules/catalog/application/item_sort_option.dart';
+import 'package:frontend/modules/catalog/application/item/item_read_model.dart';
+import 'package:frontend/modules/catalog/application/item/item_sort_option.dart';
 import 'package:frontend/modules/catalog/presentation/item_card_view.dart';
 import 'package:frontend/shared/layout/app_footer_view.dart';
 import 'package:frontend/shared/layout/item_view_mode.dart';

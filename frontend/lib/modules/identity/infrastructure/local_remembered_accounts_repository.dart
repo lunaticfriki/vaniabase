@@ -30,7 +30,7 @@ class LocalRememberedAccountsRepository
     try {
       return await _secureStorage.read(key: _passwordKey(email));
     } catch (_) {
-      await _secureStorage.delete(key: _passwordKey(email));
+      await _deletePassword(email);
       return null;
     }
   }
@@ -42,15 +42,29 @@ class LocalRememberedAccountsRepository
     final kept = reordered.take(_maxAccounts).toSet();
     await Future.wait([
       for (final dropped in reordered.skip(_maxAccounts))
-        _secureStorage.delete(key: _passwordKey(dropped)),
+        _deletePassword(dropped),
     ]);
     await _preferences.setStringList(_emailsKey, kept.toList());
 
     if (password != null) {
-      await _secureStorage.write(key: _passwordKey(email), value: password);
+      await _writePassword(email, password);
     } else {
-      await _secureStorage.delete(key: _passwordKey(email));
+      await _deletePassword(email);
     }
+  }
+
+  // A locked or inaccessible keychain must not block login: it only means
+  // "remember me" degrades to not remembering the password.
+  Future<void> _writePassword(String email, String password) async {
+    try {
+      await _secureStorage.write(key: _passwordKey(email), value: password);
+    } catch (_) {}
+  }
+
+  Future<void> _deletePassword(String email) async {
+    try {
+      await _secureStorage.delete(key: _passwordKey(email));
+    } catch (_) {}
   }
 
   @override
@@ -60,6 +74,6 @@ class LocalRememberedAccountsRepository
       _emailsKey,
       emails.where((existing) => existing != email).toList(),
     );
-    await _secureStorage.delete(key: _passwordKey(email));
+    await _deletePassword(email);
   }
 }

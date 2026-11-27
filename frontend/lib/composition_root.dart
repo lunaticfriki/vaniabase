@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:frontend/modules/catalog/application/item_read_service.dart';
-import 'package:frontend/modules/catalog/application/item_write_service.dart';
+import 'package:frontend/modules/catalog/application/item/item_read_service.dart';
+import 'package:frontend/modules/catalog/application/item/item_write_service.dart';
 import 'package:frontend/modules/catalog/infrastructure/firestore_item_repository.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:frontend/modules/identity/application/identity_write_service.dart';

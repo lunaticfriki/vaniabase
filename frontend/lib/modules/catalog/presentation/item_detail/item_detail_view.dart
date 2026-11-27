@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:frontend/modules/catalog/application/item_read_model.dart';
-import 'package:frontend/modules/catalog/application/catalog_option_labels_util.dart';
+import 'package:frontend/modules/catalog/application/item/item_read_model.dart';
+import 'package:frontend/modules/catalog/application/shared/catalog_option_labels_util.dart';
 import 'package:frontend/modules/catalog/presentation/item_detail/fullscreen_image_view.dart';
 import 'package:frontend/shared/layout/overlay_icon_button.dart';
 import 'package:pixelarticons/pixel.dart';

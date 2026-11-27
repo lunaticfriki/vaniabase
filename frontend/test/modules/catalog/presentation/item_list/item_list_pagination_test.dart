@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frontend/modules/catalog/application/item_list_state_service.dart';
-import 'package:frontend/modules/catalog/application/item_read_service.dart';
+import 'package:frontend/modules/catalog/application/item/item_list_state_service.dart';
+import 'package:frontend/modules/catalog/application/item/item_read_service.dart';
 import 'package:frontend/modules/catalog/presentation/item_card_view.dart';
 import 'package:frontend/modules/catalog/presentation/item_list/item_list_view.dart';
 import 'package:frontend/shared/layout/item_view_mode.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../application/item_read_model_mother.dart';
+import '../../application/item/item_read_model_mother.dart';
 
 class MockItemReadService extends Mock implements ItemReadService {}
 

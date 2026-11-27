@@ -33,9 +33,15 @@ class LoginStateService extends Cubit<LoginState> {
   final RememberedAccountsRepository _rememberedAccounts;
   late final Future<void> _initialLoad;
 
+  // A broken remembered-accounts store (e.g. an inaccessible keychain) must
+  // not prevent login: it only means we show no remembered accounts.
   Future<void> _loadRememberedAccounts() async {
-    final accounts = await _rememberedAccounts.getAll();
-    if (!isClosed) emit(LoginIdle(rememberedAccounts: accounts));
+    try {
+      final accounts = await _rememberedAccounts.getAll();
+      if (!isClosed) emit(LoginIdle(rememberedAccounts: accounts));
+    } catch (_) {
+      // Already idle with no remembered accounts; nothing to update.
+    }
   }
 
   Future<void> submit({
@@ -62,8 +68,12 @@ class LoginStateService extends Cubit<LoginState> {
 
   Future<void> forgetAccount(String email) async {
     await _initialLoad;
-    await _rememberedAccounts.forget(email);
-    final accounts = await _rememberedAccounts.getAll();
-    emit(LoginIdle(rememberedAccounts: accounts));
+    try {
+      await _rememberedAccounts.forget(email);
+      final accounts = await _rememberedAccounts.getAll();
+      emit(LoginIdle(rememberedAccounts: accounts));
+    } catch (_) {
+      // Store is unusable; leave state as-is rather than crash.
+    }
   }
 }

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/modules/catalog/application/catalog_option_labels_util.dart';
+import 'package:frontend/modules/catalog/application/shared/catalog_option_labels_util.dart';
 import 'package:frontend/shared/layout/app_footer_view.dart';
 import 'package:frontend/shared/layout/preview_tile_view.dart';
 

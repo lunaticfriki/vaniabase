@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/modules/catalog/application/bulk_import_row.dart';
-import 'package:frontend/modules/catalog/application/bulk_import_state_service.dart';
+import 'package:frontend/modules/catalog/application/bulk_import/bulk_import_row.dart';
+import 'package:frontend/modules/catalog/application/bulk_import/bulk_import_state_service.dart';
 import 'package:pixelarticons/pixel.dart';
 
 class BulkImportView extends StatelessWidget {

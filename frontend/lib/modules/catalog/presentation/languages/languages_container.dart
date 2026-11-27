@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/composition_root.dart';
-import 'package:frontend/modules/catalog/application/item_read_service.dart';
-import 'package:frontend/modules/catalog/application/languages_state_service.dart';
+import 'package:frontend/modules/catalog/application/item/item_read_service.dart';
+import 'package:frontend/modules/catalog/application/languages/languages_state_service.dart';
 import 'package:frontend/modules/catalog/presentation/bulk_export_feedback.dart';
 import 'package:frontend/modules/catalog/presentation/languages/languages_view.dart';
 import 'package:go_router/go_router.dart';

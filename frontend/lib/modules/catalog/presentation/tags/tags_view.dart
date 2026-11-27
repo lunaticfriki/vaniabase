@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/modules/catalog/application/item_read_model.dart';
-import 'package:frontend/modules/catalog/application/tags_state_service.dart';
+import 'package:frontend/modules/catalog/application/item/item_read_model.dart';
+import 'package:frontend/modules/catalog/application/tags/tags_state_service.dart';
 import 'package:frontend/modules/catalog/presentation/paginated_item_grid_view.dart';
 import 'package:frontend/shared/layout/app_footer_view.dart';
 import 'package:pixelarticons/pixel.dart';

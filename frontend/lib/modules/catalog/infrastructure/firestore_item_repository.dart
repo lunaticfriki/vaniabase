@@ -3,9 +3,9 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:frontend/modules/catalog/application/item_read_model.dart';
-import 'package:frontend/modules/catalog/application/item_read_service.dart';
-import 'package:frontend/modules/catalog/application/item_write_service.dart';
+import 'package:frontend/modules/catalog/application/item/item_read_model.dart';
+import 'package:frontend/modules/catalog/application/item/item_read_service.dart';
+import 'package:frontend/modules/catalog/application/item/item_write_service.dart';
 import 'package:frontend/modules/catalog/infrastructure/acl/item_mapper.dart';
 
 class FirestoreItemRepository implements ItemReadService, ItemWriteService {

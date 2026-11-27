@@ -2,7 +2,7 @@ import 'package:core/shared/pagination/page_request.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/composition_root.dart';
-import 'package:frontend/modules/catalog/application/item_read_model.dart';
+import 'package:frontend/modules/catalog/application/item/item_read_model.dart';
 import 'package:frontend/modules/catalog/presentation/item_card_view.dart';
 import 'package:frontend/shared/layout/item_view_mode.dart';
 import 'package:frontend/shared/layout/item_view_mode_state_service.dart';

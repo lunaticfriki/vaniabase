@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/catalog/presentation/item_detail/fullscreen_image_view.dart';
 import 'package:frontend/modules/catalog/presentation/item_detail/item_detail_view.dart';
 
-import '../../application/item_read_model_mother.dart';
+import '../../application/item/item_read_model_mother.dart';
 
 void main() {
   final item = ItemReadModelMother.random(title: 'Dune');

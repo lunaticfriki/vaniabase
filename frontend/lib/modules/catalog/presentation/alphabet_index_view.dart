@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/modules/catalog/application/alphabet_util.dart';
-import 'package:frontend/modules/catalog/application/item_read_model.dart';
+import 'package:frontend/modules/catalog/application/shared/alphabet_util.dart';
+import 'package:frontend/modules/catalog/application/item/item_read_model.dart';
 import 'package:frontend/modules/catalog/presentation/paginated_item_grid_view.dart';
 import 'package:pixelarticons/pixel.dart';
 

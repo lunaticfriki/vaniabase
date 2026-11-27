@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:frontend/modules/catalog/application/catalog_option_labels_util.dart';
+import 'package:frontend/modules/catalog/application/shared/catalog_option_labels_util.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pixelarticons/pixel.dart';
 
@@ -179,8 +179,9 @@ class _ItemFormViewState extends State<ItemFormView> {
                   validator: (value) {
                     final trimmed = value?.trim() ?? '';
                     if (trimmed.isEmpty) return 'Title is required';
-                    if (trimmed.length > 200)
+                    if (trimmed.length > 200) {
                       return 'Title must be at most 200 characters';
+                    }
                     return null;
                   },
                 ),
@@ -203,8 +204,9 @@ class _ItemFormViewState extends State<ItemFormView> {
                   validator: (value) {
                     final trimmed = value?.trim() ?? '';
                     if (trimmed.isEmpty) return 'Publisher is required';
-                    if (trimmed.length > 150)
+                    if (trimmed.length > 150) {
                       return 'Publisher must be at most 150 characters';
+                    }
                     return null;
                   },
                 ),
@@ -217,8 +219,9 @@ class _ItemFormViewState extends State<ItemFormView> {
                   ),
                   validator: (value) {
                     final trimmed = value?.trim() ?? '';
-                    if (trimmed.length > 50)
+                    if (trimmed.length > 50) {
                       return 'Reference must be at most 50 characters';
+                    }
                     return null;
                   },
                 ),
@@ -294,8 +297,9 @@ class _ItemFormViewState extends State<ItemFormView> {
                   ),
                   validator: (value) {
                     final trimmed = value?.trim() ?? '';
-                    if (trimmed.length > 100)
+                    if (trimmed.length > 100) {
                       return 'Topic must be at most 100 characters';
+                    }
                     return null;
                   },
                 ),

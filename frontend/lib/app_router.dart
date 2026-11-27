@@ -43,8 +43,9 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
     refreshListenable: GoRouterRefreshStream(sessionStateService.stream),
     redirect: (context, state) {
       final isPublicRoute = _publicRoutes.contains(state.matchedLocation);
-      if (!sessionStateService.isAuthenticated && !isPublicRoute)
+      if (!sessionStateService.isAuthenticated && !isPublicRoute) {
         return '/login';
+      }
       if (sessionStateService.isAuthenticated && isPublicRoute) return '/';
       return null;
     },

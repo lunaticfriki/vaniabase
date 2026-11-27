@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/composition_root.dart';
-import 'package:frontend/modules/catalog/application/catalog_option_labels_util.dart';
-import 'package:frontend/modules/catalog/application/formats_state_service.dart';
-import 'package:frontend/modules/catalog/application/item_read_service.dart';
+import 'package:frontend/modules/catalog/application/shared/catalog_option_labels_util.dart';
+import 'package:frontend/modules/catalog/application/formats/formats_state_service.dart';
+import 'package:frontend/modules/catalog/application/item/item_read_service.dart';
 import 'package:frontend/modules/catalog/presentation/format_list/format_list_view.dart';
 import 'package:go_router/go_router.dart';
 

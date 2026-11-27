@@ -105,6 +105,26 @@ void main() {
     );
 
     blocTest<LoginStateService, LoginState>(
+      'still logs in when the remembered accounts store is broken (e.g. keychain failure)',
+      setUp: () {
+        when(() => rememberedAccounts.getAll()).thenThrow(Exception('keychain unavailable'));
+        when(
+          () => identity.login(
+            email: 'jane@example.com',
+            password: 'password123',
+          ),
+        ).thenAnswer((_) async {});
+      },
+      build: () => LoginStateService(identity, rememberedAccounts),
+      act: (service) =>
+          service.submit(email: 'jane@example.com', password: 'password123'),
+      expect: () => [
+        isA<LoginInProgress>(),
+        isA<LoginFailure>(),
+      ],
+    );
+
+    blocTest<LoginStateService, LoginState>(
       'loads remembered accounts on start',
       setUp: () {
         when(
