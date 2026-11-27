@@ -52,29 +52,37 @@ class ItemDetailSkeleton extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            backButton,
-            const SizedBox(height: 12),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: block(height: double.infinity)),
-                  const SizedBox(width: 40),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        titleAndCreator,
-                        const SizedBox(height: 20),
-                        details,
-                      ],
-                    ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: itemDetailWideCoverWidth,
+                  child: AspectRatio(
+                    aspectRatio: 3 / 4,
+                    child: block(height: double.infinity),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 40),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      backButton,
+                      const SizedBox(height: 12),
+                      titleAndCreator,
+                      const SizedBox(height: 20),
+                      details,
+                    ],
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 24),
+            block(height: 16),
+            const SizedBox(height: 8),
+            block(height: 16),
           ],
         ),
       );

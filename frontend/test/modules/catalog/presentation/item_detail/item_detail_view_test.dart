@@ -31,7 +31,7 @@ void main() {
   }
 
   testWidgets(
-    'wide screen: title and author overlay the bottom of the image; back/edit stay on the right',
+    'wide screen: small cover top-left with title overlay, info on the right, description below',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 900);
       tester.view.devicePixelRatio = 1.0;
@@ -45,13 +45,20 @@ void main() {
       final imageRect = tester.getRect(find.byKey(itemDetailImageKey));
       final backButtonPos = tester.getTopLeft(find.text('Back'));
       final titleRect = tester.getRect(find.text('Dune'));
+      final publisherPos = tester.getTopLeft(find.text('Publisher'));
+      final descriptionPos = tester.getTopLeft(find.text('Description'));
 
-      expect(imageRect.height, greaterThan(750));
-      expect(imageRect.width, greaterThan(450));
+      expect(imageRect.topLeft, const Offset(16, 16));
+      expect(imageRect.width, closeTo(itemDetailWideCoverWidth, 1));
+      expect(imageRect.height, lessThan(600));
       expect(titleRect.left, greaterThanOrEqualTo(imageRect.left));
       expect(titleRect.right, lessThanOrEqualTo(imageRect.right + 1));
-      expect(imageRect.bottom - titleRect.bottom, lessThan(150));
+      expect(titleRect.bottom, lessThanOrEqualTo(imageRect.bottom));
       expect(backButtonPos.dx, greaterThan(imageRect.right - 1));
+      expect(publisherPos.dx, greaterThan(imageRect.right));
+      expect(publisherPos.dy, lessThan(imageRect.bottom));
+      expect(descriptionPos.dy, greaterThan(imageRect.bottom));
+      expect(descriptionPos.dx, closeTo(imageRect.left, 1));
     },
   );
 

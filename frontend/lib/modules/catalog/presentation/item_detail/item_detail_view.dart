@@ -7,6 +7,7 @@ import 'package:frontend/shared/layout/overlay_icon_button.dart';
 import 'package:pixelarticons/pixel.dart';
 
 const itemDetailWideBreakpoint = 700.0;
+const itemDetailWideCoverWidth = 400.0;
 
 const itemDetailImageKey = Key('itemDetailImage');
 const itemDetailHeaderKey = Key('itemDetailHeader');
@@ -269,55 +270,73 @@ class _WideLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: _ItemHeroImage(item: item, onAuthorTap: onAuthorTap),
-        ),
-        const SizedBox(width: 40),
-        Expanded(
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: itemDetailWideCoverWidth,
+                child: AspectRatio(
+                  aspectRatio: 3 / 4,
+                  child: _ItemHeroImage(
+                    item: item,
+                    onAuthorTap: onAuthorTap,
+                    showTopShade: false,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 40),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextButton.icon(
-                      onPressed: onBack,
-                      icon: const Icon(Pixel.arrowleft),
-                      label: const Text('Back'),
+                    Row(
+                      children: [
+                        TextButton.icon(
+                          onPressed: onBack,
+                          icon: const Icon(Pixel.arrowleft),
+                          label: const Text('Back'),
+                        ),
+                        const Spacer(),
+                        TextButton.icon(
+                          onPressed: onEdit,
+                          icon: const Icon(Pixel.edit),
+                          label: const Text('Edit'),
+                        ),
+                      ],
                     ),
-                    const Spacer(),
-                    TextButton.icon(
-                      onPressed: onEdit,
-                      icon: const Icon(Pixel.edit),
-                      label: const Text('Edit'),
+                    const SizedBox(height: 12),
+                    _CompletedBadge(
+                      completed: item.completed,
+                      onTap: onToggleCompleted,
+                    ),
+                    const SizedBox(height: 20),
+                    _DetailFields(
+                      item: item,
+                      showDescription: false,
+                      onTagTap: onTagTap,
+                      onPublisherTap: onPublisherTap,
+                      onReferenceTap: onReferenceTap,
+                      onCategoryTap: onCategoryTap,
+                      onFormatTap: onFormatTap,
+                      onYearTap: onYearTap,
+                      onLanguageTap: onLanguageTap,
+                      onTopicTap: onTopicTap,
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                _CompletedBadge(
-                  completed: item.completed,
-                  onTap: onToggleCompleted,
-                ),
-                const SizedBox(height: 20),
-                _DetailFields(
-                  item: item,
-                  onTagTap: onTagTap,
-                  onPublisherTap: onPublisherTap,
-                  onReferenceTap: onReferenceTap,
-                  onCategoryTap: onCategoryTap,
-                  onFormatTap: onFormatTap,
-                  onYearTap: onYearTap,
-                  onLanguageTap: onLanguageTap,
-                  onTopicTap: onTopicTap,
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ),
-      ],
+          if (item.description.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            _DescriptionSection(description: item.description),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -371,9 +390,16 @@ class _NarrowLayout extends StatelessWidget {
 }
 
 class _ItemHeroImage extends StatelessWidget {
-  const _ItemHeroImage({required this.item, required this.onAuthorTap});
+  const _ItemHeroImage({
+    required this.item,
+    required this.onAuthorTap,
+    this.showTopShade = true,
+  });
 
   final ItemReadModel item;
+  // The top shade keeps the floating back/edit buttons legible on narrow
+  // screens; the wide layout has no buttons over the image, so it skips it.
+  final bool showTopShade;
   final void Function(String author) onAuthorTap;
 
   @override
@@ -386,23 +412,24 @@ class _ItemHeroImage extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           _ItemImageFill(imageUrl: item.imageUrl),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: const [0, 0.45],
-                    colors: [
-                      Colors.black.withValues(alpha: 0.75),
-                      Colors.transparent,
-                    ],
+          if (showTopShade)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0, 0.45],
+                      colors: [
+                        Colors.black.withValues(alpha: 0.75),
+                        Colors.transparent,
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
           Positioned.fill(
             child: IgnorePointer(
               child: DecoratedBox(
@@ -548,9 +575,11 @@ class _DetailFields extends StatelessWidget {
     required this.onYearTap,
     required this.onLanguageTap,
     required this.onTopicTap,
+    this.showDescription = true,
   });
 
   final ItemReadModel item;
+  final bool showDescription;
   final void Function(String tag) onTagTap;
   final void Function(String publisher) onPublisherTap;
   final void Function(String reference) onReferenceTap;
@@ -623,17 +652,33 @@ class _DetailFields extends StatelessWidget {
             ],
           ),
         ],
-        if (item.description.isNotEmpty) ...[
+        if (showDescription && item.description.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text(
-            'Description',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(item.description, style: Theme.of(context).textTheme.bodyMedium),
+          _DescriptionSection(description: item.description),
         ],
+      ],
+    );
+  }
+}
+
+class _DescriptionSection extends StatelessWidget {
+  const _DescriptionSection({required this.description});
+
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Description',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(description, style: Theme.of(context).textTheme.bodyMedium),
       ],
     );
   }
