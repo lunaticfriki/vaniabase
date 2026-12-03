@@ -198,7 +198,9 @@ not as `ListTile`s. A `ListTile` paints its highlight on the nearest ancestor
 the selected highlight visible but the sidebar text missing.
 
 Home's "Latest notes" section is `LatestNotesContainer`, which shows the
-5 most recently updated notes across all folders. Its title and "See
+5 most recently updated notes across all folders, as the same cards as
+the notes browser (`NoteCardView`, laid out with `noteCardGridDelegate`
+in a non-scrolling grid, no drag handle). Its title and "See
 all" link are always visible (`LatestNotesView`): a spinner while
 loading, the error message on failure (for example, while a Firestore
 index is still building), "No notes yet." when empty. The catalog module
@@ -209,7 +211,7 @@ console (missing `body`/`pinned`, or dates stored as strings).
 
 #### Writing notes and folders
 
-- **Pinning**: every note row (`NoteTileView`) in a folder's list and in
+- **Pinning**: every note card (`NoteCardView`) in a folder's grid and in
   home's "Latest notes" has a pin button: accent-coloured when pinned,
   faded when not ("Pin"/"Unpin" tooltips). It calls `togglePinned` on
   `NotesBrowserStateService` or `LatestNotesStateService`, which writes
@@ -220,8 +222,8 @@ console (missing `body`/`pinned`, or dates stored as strings).
   failed write shows a snack bar (`toggleNotePinUtil`). Like every note
   write, pinning bumps `updated_at` (the domain's `Note.pin`/`unpin` do
   too), so a newly pinned or unpinned note also moves to the top of
-  "Latest notes". Without `onTogglePin` the tile only shows a pin icon on
-  pinned notes.
+  "Latest notes". Without `onTogglePin` the card (or `NoteTileView` row)
+  only shows a pin icon on pinned notes.
 
 - **Folders**: "New folder" is the `+` button next to "Folders" in the
   sidebar (wide), the first chip before the folder chips (narrow), or the
@@ -303,9 +305,14 @@ console (missing `body`/`pinned`, or dates stored as strings).
     and trims both. The form pages don't watch folders themselves: they
     read the list from the shell's `NotesBrowserStateService`.
 - **Ordering notes**: within a folder, notes are in whatever order the
-  user leaves them. `/notes` is a `ReorderableListView`: drag a note by
-  its handle (the grip icon at the start of each row), or long-press it
-  anywhere, and drop it. Each note stores a `position` (lower first),
+  user leaves them. `/notes` is a grid of cards (`NoteCardView`, at most
+  280px wide, styled like the catalog's `ItemCardView`: square, flat, over
+  an offset accent-coloured block), each showing the date, title and the
+  first lines of the body. Drag a card by its handle (the grip icon in its
+  top-left corner), or long-press it anywhere, and drop it on another card
+  (outlined in the accent colour while hovered): it takes that card's place
+  (`_DraggableNoteCard`, a `Draggable`/`LongPressDraggable` inside a
+  `DragTarget`). Each note stores a `position` (lower first),
   sorted client-side in `NotesBrowserStateService`, so the existing
   `updated_at` index still serves the query. `reorder(oldIndex,
   newIndex)` shows the new order immediately and writes only the moved

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
-import 'package:frontend/modules/notes/presentation/note_tile_view.dart';
+import 'package:frontend/modules/notes/presentation/note_card_view.dart';
 
 const latestNotesTitle = 'Latest notes';
 
@@ -101,13 +101,22 @@ class LatestNotesView extends StatelessWidget {
       ];
     }
     return [
-      for (final note in notes)
-        NoteTileView(
-          key: ValueKey(note.id),
-          note: note,
-          onTap: () => onNoteTap(note),
-          onTogglePin: onTogglePin == null ? null : () => onTogglePin!(note),
-        ),
+      GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        gridDelegate: noteCardGridDelegate,
+        itemCount: notes.length,
+        itemBuilder: (context, index) {
+          final note = notes[index];
+          return NoteCardView(
+            key: ValueKey(note.id),
+            note: note,
+            onTap: () => onNoteTap(note),
+            onTogglePin: onTogglePin == null ? null : () => onTogglePin!(note),
+          );
+        },
+      ),
     ];
   }
 }

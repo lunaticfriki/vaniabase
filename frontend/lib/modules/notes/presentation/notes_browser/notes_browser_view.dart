@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_model.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
-import 'package:frontend/modules/notes/presentation/note_tile_view.dart';
+import 'package:frontend/modules/notes/presentation/note_card_view.dart';
 import 'package:pixelarticons/pixel.dart';
 
 const notesBrowserWideBreakpoint = 700.0;
@@ -197,41 +197,29 @@ class _NotesPane extends StatelessWidget {
         ],
       );
     }
-    return ReorderableListView.builder(
-      padding: _padding,
-      header: header,
-      buildDefaultDragHandles: false,
-      itemCount: notes.length,
-      onReorderItem: onReorder,
-      itemBuilder: (context, index) {
-        final note = notes[index];
-        return ReorderableDelayedDragStartListener(
-          key: ValueKey(note.id),
-          index: index,
-          child: NoteTileView(
-            note: note,
-            onTap: () => onNoteTap(note),
-            onTogglePin: () => onTogglePin(note),
-            leading: ReorderableDragStartListener(
-              key: ValueKey('drag-${note.id}'),
-              index: index,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.grab,
-                child: Tooltip(
-                  message: 'Drag to reorder',
-                  child: Icon(
-                    Pixel.draganddrop,
-                    size: 18,
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-                  ),
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: _padding,
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverToBoxAdapter(child: header),
+              SliverGrid.builder(
+                gridDelegate: noteCardGridDelegate,
+                itemCount: notes.length,
+                itemBuilder: (context, index) => _DraggableNoteCard(
+                  key: ValueKey(notes[index].id),
+                  note: notes[index],
+                  index: index,
+                  onTap: () => onNoteTap(notes[index]),
+                  onTogglePin: () => onTogglePin(notes[index]),
+                  onReorder: onReorder,
                 ),
               ),
-            ),
+            ],
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 
@@ -276,6 +264,77 @@ class _NotesPane extends StatelessWidget {
         ),
         const SizedBox(height: 12),
       ],
+    );
+  }
+}
+
+class _DraggableNoteCard extends StatelessWidget {
+  const _DraggableNoteCard({
+    required this.note,
+    required this.index,
+    required this.onTap,
+    required this.onTogglePin,
+    required this.onReorder,
+    super.key,
+  });
+
+  final NoteReadModel note;
+  final int index;
+  final VoidCallback onTap;
+  final VoidCallback onTogglePin;
+  final void Function(int oldIndex, int newIndex) onReorder;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        Widget card({Widget? leading, bool highlighted = false}) =>
+            NoteCardView(
+              note: note,
+              onTap: onTap,
+              onTogglePin: onTogglePin,
+              leading: leading,
+              highlighted: highlighted,
+            );
+        final feedback = Material(
+          type: MaterialType.transparency,
+          child: SizedBox.fromSize(
+            size: size,
+            child: Opacity(opacity: 0.9, child: card()),
+          ),
+        );
+        final placeholder = Opacity(opacity: 0.3, child: card());
+        final handle = Draggable<int>(
+          key: ValueKey('drag-${note.id}'),
+          data: index,
+          feedback: feedback,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.grab,
+            child: Tooltip(
+              message: 'Drag to reorder',
+              child: Icon(
+                Pixel.draganddrop,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant.withValues(
+                  alpha: 0.6,
+                ),
+              ),
+            ),
+          ),
+        );
+        return DragTarget<int>(
+          onWillAcceptWithDetails: (details) => details.data != index,
+          onAcceptWithDetails: (details) => onReorder(details.data, index),
+          builder: (context, candidates, _) => LongPressDraggable<int>(
+            data: index,
+            feedback: feedback,
+            childWhenDragging: placeholder,
+            child: card(leading: handle, highlighted: candidates.isNotEmpty),
+          ),
+        );
+      },
     );
   }
 }

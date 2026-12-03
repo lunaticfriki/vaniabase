@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_model.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
-import 'package:frontend/modules/notes/presentation/note_tile_view.dart';
+import 'package:frontend/modules/notes/presentation/note_card_view.dart';
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_view.dart';
 
 import '../../application/folder/note_folder_read_model_mother.dart';
@@ -65,7 +66,7 @@ void main() {
     ) async {
       await pumpAt(tester, const Size(1200, 800));
 
-      expect(find.byType(NoteTileView), findsOneWidget);
+      expect(find.byType(NoteCardView), findsOneWidget);
       expect(find.byType(ChoiceChip), findsNothing);
       expect(find.text('Folders'), findsNothing);
     });
@@ -74,7 +75,7 @@ void main() {
       await pumpAt(tester, const Size(375, 800));
 
       expect(find.byType(ChoiceChip), findsNWidgets(2));
-      expect(find.byType(NoteTileView), findsOneWidget);
+      expect(find.byType(NoteCardView), findsOneWidget);
     });
 
     testWidgets('new note is a floating button', (tester) async {
@@ -202,7 +203,12 @@ void main() {
       expect(chips.where((chip) => chip.selected), hasLength(1));
     });
 
-    testWidgets('dragging a note by its handle reorders it', (tester) async {
+    Future<List<(int, int)>> dragOnto(
+      WidgetTester tester,
+      Finder from,
+      String toTitle, {
+      bool longPress = false,
+    }) async {
       final moves = <(int, int)>[];
       await pumpAt(
         tester,
@@ -214,18 +220,80 @@ void main() {
         onReorder: (from, to) => moves.add((from, to)),
       );
 
-      final handle = find.byKey(const ValueKey('drag-a'));
-      final tileHeight = tester.getSize(find.byType(NoteTileView).first).height;
-      final gesture = await tester.startGesture(tester.getCenter(handle));
+      final start = tester.getCenter(from);
+      final target = tester.getCenter(
+        find.ancestor(of: find.text(toTitle), matching: find.byType(Card)),
+      );
+      final gesture = await tester.startGesture(start);
+      if (longPress) await tester.pump(kLongPressTimeout * 2);
       await tester.pump();
-      for (var moved = 0.0; moved < tileHeight + 12; moved += 6) {
-        await gesture.moveBy(const Offset(0, 6));
+      const steps = 20;
+      final step = (target - start) / steps.toDouble();
+      for (var i = 0; i < steps; i++) {
+        await gesture.moveBy(step);
         await tester.pump(const Duration(milliseconds: 16));
       }
       await gesture.up();
       await tester.pumpAndSettle();
+      return moves;
+    }
+
+    testWidgets('notes are cards in a grid', (tester) async {
+      await pumpAt(
+        tester,
+        const Size(1200, 800),
+        notes: [
+          for (final id in ['a', 'b'])
+            NoteReadModelMother.random(id: id, folderId: 'f1', title: id),
+        ],
+      );
+
+      final a = tester.getTopLeft(find.byType(NoteCardView).first);
+      final b = tester.getTopLeft(find.byType(NoteCardView).last);
+      expect(b.dy, a.dy);
+      expect(b.dx, greaterThan(a.dx));
+    });
+
+    testWidgets('a card previews several lines of the body', (tester) async {
+      await pumpAt(
+        tester,
+        const Size(1200, 800),
+        notes: [
+          NoteReadModelMother.random(
+            id: 'n1',
+            folderId: 'f1',
+            title: 'with body',
+            body: 'first line\nsecond line',
+          ),
+        ],
+      );
+
+      expect(find.text('first line\nsecond line'), findsOneWidget);
+    });
+
+    testWidgets('dragging a note by its handle onto another reorders it', (
+      tester,
+    ) async {
+      final moves = await dragOnto(
+        tester,
+        find.byKey(const ValueKey('drag-a')),
+        'b',
+      );
 
       expect(moves, [(0, 1)]);
+    });
+
+    testWidgets('long-pressing a card and dropping it reorders it', (
+      tester,
+    ) async {
+      final moves = await dragOnto(
+        tester,
+        find.text('c'),
+        'a',
+        longPress: true,
+      );
+
+      expect(moves, [(2, 0)]);
     });
   });
 }

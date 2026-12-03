@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/presentation/latest_notes/latest_notes_view.dart';
-import 'package:frontend/modules/notes/presentation/note_tile_view.dart';
+import 'package:frontend/modules/notes/presentation/note_card_view.dart';
 
 import '../../application/note/note_read_model_mother.dart';
 
@@ -59,7 +59,7 @@ void main() {
         ),
       );
 
-      expect(find.byType(NoteTileView), findsNWidgets(3));
+      expect(find.byType(NoteCardView), findsNWidgets(3));
       await tester.tap(find.text('Note 1'));
       expect(tapped, notes[1].id);
       await tester.tap(find.text('See all'));
@@ -87,6 +87,25 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('pin-u')));
 
       expect(toggled, 'u');
+    });
+
+    testWidgets('without a pin handler, pinned notes only show the pin', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        LatestNotesView(
+          notes: [
+            NoteReadModelMother.random(id: 'p', pinned: true),
+            NoteReadModelMother.random(id: 'u'),
+          ],
+          onNoteTap: (_) {},
+          onSeeAll: () {},
+        ),
+      );
+
+      expect(find.byType(IconButton), findsNothing);
+      expect(find.byKey(const ValueKey('pin-p')), findsNothing);
     });
   });
 }
