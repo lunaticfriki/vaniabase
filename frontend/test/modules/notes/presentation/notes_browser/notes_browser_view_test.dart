@@ -128,9 +128,7 @@ void main() {
       expect(deleted?.id, 'f1');
     });
 
-    testWidgets('narrow: a chip after the folders creates a new one', (
-      tester,
-    ) async {
+    testWidgets('narrow: the first chip creates a new folder', (tester) async {
       var tapped = false;
       await pumpAt(
         tester,
@@ -138,10 +136,28 @@ void main() {
         onNewFolder: () => tapped = true,
       );
 
-      await tester.ensureVisible(find.byKey(const ValueKey('new-folder')));
       await tester.tap(find.byKey(const ValueKey('new-folder')));
 
       expect(tapped, isTrue);
+    });
+
+    testWidgets('narrow: "New folder" first, then folders by name', (
+      tester,
+    ) async {
+      await pumpAt(
+        tester,
+        const Size(375, 800),
+        withFolders: [
+          NoteFolderReadModelMother.random(id: 'a', name: 'zebra'),
+          NoteFolderReadModelMother.random(id: 'b', name: 'Apple'),
+          NoteFolderReadModelMother.random(id: 'c', name: 'mango'),
+        ],
+      );
+
+      double x(String key) => tester.getTopLeft(find.byKey(ValueKey(key))).dx;
+      expect(x('new-folder'), lessThan(x('folder-b')));
+      expect(x('folder-b'), lessThan(x('folder-c')));
+      expect(x('folder-c'), lessThan(x('folder-a')));
     });
 
     testWidgets('without folders, offers to create the first one', (
@@ -202,7 +218,6 @@ void main() {
       final tileHeight = tester.getSize(find.byType(NoteTileView).first).height;
       final gesture = await tester.startGesture(tester.getCenter(handle));
       await tester.pump();
-      // Down by just over one note, in small steps like a real drag.
       for (var moved = 0.0; moved < tileHeight + 12; moved += 6) {
         await gesture.moveBy(const Offset(0, 6));
         await tester.pump(const Duration(milliseconds: 16));

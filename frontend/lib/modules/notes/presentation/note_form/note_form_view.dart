@@ -25,19 +25,9 @@ class NoteFormInitialValues {
   final String body;
   final bool pinned;
 
-  /// Read-only: the fields can't be changed and there's nothing to save.
   final bool locked;
 }
 
-/// A note, open for writing: the new-note page and every existing note
-/// (`/notes/:id`). The header (back on the left; date and folder on the
-/// right) and the row of actions under it (pin, lock, delete, save) stay at
-/// the top while the fields scroll under them, so a long note never hides
-/// them.
-/// Fills its pane with 16px padding, like the notes list.
-///
-/// [initial] is the note as last saved: when it changes (after a save),
-/// the fields follow it unless something new was typed since.
 class NoteFormView extends StatefulWidget {
   const NoteFormView({
     required this.submitLabel,
@@ -55,14 +45,10 @@ class NoteFormView extends StatefulWidget {
     super.key,
   });
 
-  /// Shown in the header ("New note") when there's no [subtitle].
   final String? formTitle;
 
-  /// Shown in the header next to the folder (when the note was last
-  /// edited).
   final String? subtitle;
 
-  /// Tooltip of the save icon.
   final String submitLabel;
   final List<NoteFolderReadModel> folders;
   final NoteFormInitialValues initial;
@@ -71,15 +57,10 @@ class NoteFormView extends StatefulWidget {
   final NoteFormSubmit onSubmit;
   final VoidCallback onBack;
 
-  /// Shows a delete button when given (existing notes only).
   final VoidCallback? onDelete;
 
-  /// When given, the pin is saved right away by the caller; otherwise it's
-  /// part of the form and goes out with [onSubmit].
   final VoidCallback? onTogglePin;
 
-  /// Shows the lock button when given (existing notes only). Gets what's in
-  /// the form, so locking can save it first.
   final NoteFormSubmit? onToggleLock;
 
   @override
@@ -93,7 +74,6 @@ class _NoteFormViewState extends State<NoteFormView> {
   late String _folderId;
   late bool _pinned;
 
-  /// Set when saving was refused because no folder is chosen.
   bool _folderMissing = false;
 
   @override
@@ -112,7 +92,6 @@ class _NoteFormViewState extends State<NoteFormView> {
     super.didUpdateWidget(oldWidget);
     final saved = widget.initial;
     final old = oldWidget.initial;
-    // Saving trims; take the trimmed text unless more was typed meanwhile.
     if (saved.title != old.title) _follow(_title, saved.title);
     if (saved.body != old.body) _follow(_body, saved.body);
     if (saved.folderId != old.folderId) _folderId = saved.folderId;
@@ -147,7 +126,6 @@ class _NoteFormViewState extends State<NoteFormView> {
   NoteFolderReadModel? get _currentFolder =>
       widget.folders.where((f) => f.id == _folderId).firstOrNull;
 
-  /// Validates the fields and that a folder is chosen.
   bool _validate() {
     final fieldsValid = _formKey.currentState?.validate() ?? false;
     final hasFolder = _currentFolder != null;
@@ -174,7 +152,6 @@ class _NoteFormViewState extends State<NoteFormView> {
 
   void _toggleLock() {
     final onToggleLock = widget.onToggleLock!;
-    // Locking saves the form, so it has to be valid.
     if (!_locked && !_validate()) return;
     onToggleLock(
       folderId: _folderId,
@@ -212,8 +189,6 @@ class _NoteFormViewState extends State<NoteFormView> {
     final theme = Theme.of(context);
     final error = widget.errorMessage;
     final editable = !widget.isSubmitting && !_locked;
-    // Its own Material, like NoteFolderSidebarView: field highlights and
-    // ink are painted here, not on the app shell's Material.
     return Material(
       type: MaterialType.transparency,
       child: CallbackShortcuts(
@@ -232,7 +207,7 @@ class _NoteFormViewState extends State<NoteFormView> {
                 child: _header(theme, editable),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 0, 4, 8),
                 child: _actions(theme),
               ),
               if (error != null)
@@ -243,9 +218,10 @@ class _NoteFormViewState extends State<NoteFormView> {
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
                 ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (_locked) ...[
                       Text(
@@ -263,7 +239,6 @@ class _NoteFormViewState extends State<NoteFormView> {
                       autofocus: widget.initial.title.isEmpty && !_locked,
                       textInputAction: TextInputAction.next,
                       maxLength: _locked ? null : 200,
-                      // Underlined only while typing in it.
                       decoration: InputDecoration(
                         hintText: 'Title',
                         counterText: '',
@@ -279,14 +254,20 @@ class _NoteFormViewState extends State<NoteFormView> {
                           ),
                         ),
                       ),
-                      style: theme.textTheme.titleLarge?.copyWith(
+                      style: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                       validator: (value) => (value ?? '').trim().isEmpty
                           ? 'A note needs a title'
                           : null,
                     ),
-                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  children: [
                     TextFormField(
                       key: const ValueKey('note-form-body'),
                       controller: _body,
@@ -310,8 +291,6 @@ class _NoteFormViewState extends State<NoteFormView> {
     );
   }
 
-  /// Back on the left; when it was edited (or "New note") and the folder
-  /// on the right. The folder name opens a menu to move the note.
   Widget _header(ThemeData theme, bool editable) {
     final busy = widget.isSubmitting;
     final info = widget.subtitle ?? widget.formTitle;
@@ -327,55 +306,62 @@ class _NoteFormViewState extends State<NoteFormView> {
           icon: const Icon(Pixel.arrowleft),
           tooltip: 'Back',
         ),
-        const Spacer(),
-        if (info != null)
-          Flexible(
-            child: Text(
-              info,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: muted,
-            ),
-          ),
-        if (info != null) Text(' · ', style: muted),
-        Flexible(
-          child: PopupMenuButton<String>(
-            key: const ValueKey('note-form-folder'),
-            enabled: editable,
-            tooltip: 'Move to folder',
-            initialValue: folder?.id,
-            onSelected: (id) => setState(() {
-              _folderId = id;
-              _folderMissing = false;
-            }),
-            itemBuilder: (context) => [
-              for (final f in widget.folders)
-                PopupMenuItem(value: f.id, child: Text(f.name)),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                folder?.name ?? 'Choose a folder',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: folder == null && _folderMissing
-                      ? theme.colorScheme.error
-                      : theme.colorScheme.primary,
-                  fontWeight: FontWeight.bold,
+        const SizedBox(width: 16),
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (info != null)
+                Flexible(
+                  child: Text(
+                    info,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: muted,
+                  ),
+                ),
+              if (info != null) Text(' · ', style: muted),
+              Flexible(
+                child: PopupMenuButton<String>(
+                  key: const ValueKey('note-form-folder'),
+                  enabled: editable,
+                  tooltip: 'Move to folder',
+                  initialValue: folder?.id,
+                  onSelected: (id) => setState(() {
+                    _folderId = id;
+                    _folderMissing = false;
+                  }),
+                  itemBuilder: (context) => [
+                    for (final f in widget.folders)
+                      PopupMenuItem(value: f.id, child: Text(f.name)),
+                  ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      folder?.name ?? 'Choose a folder',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: folder == null && _folderMissing
+                            ? theme.colorScheme.error
+                            : theme.colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ],
     );
   }
 
-  /// Pin, lock, delete and save, under the header.
   Widget _actions(ThemeData theme) {
     final busy = widget.isSubmitting;
     return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
         IconButton(
           key: const ValueKey('note-form-pin'),
@@ -405,7 +391,6 @@ class _NoteFormViewState extends State<NoteFormView> {
         if (!_locked)
           IconButton(
             key: const ValueKey('note-form-submit'),
-            // An open note with nothing new to save has nothing to do.
             onPressed: busy || (widget.onToggleLock != null && !_dirty)
                 ? null
                 : _submit,

@@ -227,9 +227,7 @@ void main() {
       expect(navigatedToItems, isTrue);
     });
 
-    testWidgets('Pinned, inside Notes, opens the pinned notes', (
-      tester,
-    ) async {
+    testWidgets('Pinned, inside Notes, opens the pinned notes', (tester) async {
       var navigatedToPinned = false;
       await openMenu(
         tester,

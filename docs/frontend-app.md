@@ -36,7 +36,7 @@ screen on-screen.
 | `/authors` | Authors/creators, browsable by first letter | yes |
 | `/languages` | Languages, browsable by first letter | yes |
 | `/publishers` | Publishers, browsable by first letter | yes |
-| `/search` | Debounced text search across the catalog | yes |
+| `/search` | Debounced text search across the catalog's items and the user's notes | yes |
 | `/notes` | Notes browser: folders, and the notes of the selected one (`?folder=<id>` preselects) | yes |
 | `/notes/pinned` | Pinned notes from every folder | yes |
 | `/notes/new` | Write a note (`?folder=<id>` preselects its folder) | yes |
@@ -53,7 +53,11 @@ the add/import/detail/edit ones (where it would either be redundant or
 overlap the page's own controls — see `_addItemFabHiddenRoutes` in
 `app_shell_view.dart`), and on every notes route (`_isNotesRoute`): the
 notes browser shows its own floating **New note** button in that same
-spot instead, and the other notes pages have none; a footer with a GitHub link and the current year.
+spot instead, and the other notes pages have none. Home (`/`) has a
+second floating **New note** button stacked above Add item, opening
+`/notes/new` (the folder defaults to the first one; with no folders it
+says to create one first). Each button has its own `heroTag` so two can
+share a page; a footer with a GitHub link and the current year.
 The light/dark theme toggle and the logout button (signed-in only) live
 inside the nav menu itself rather than as separate pinned header buttons —
 on screens narrower than `navWideBreakpoint` (640px) that means they're
@@ -180,9 +184,11 @@ since the page spans them all.
   the notes list was (`NoteFormView` has no centred max-width column).
   Clicking a folder goes to `/notes?folder=<id>`.
 - **Narrow screens**: no sidebar. `/notes` shows folder chips above the
-  notes, and an open note is full screen. The selected chip is shown by
-  its background alone (`showCheckmark: false`), like the sidebar's
-  highlighted row.
+  notes, and an open note is full screen. The "New folder" chip comes
+  first, so it's reachable without scrolling past many folders; the
+  folder chips follow, sorted by name (case-insensitive). The selected
+  chip is shown by its background alone (`showCheckmark: false`), like
+  the sidebar's highlighted row.
 
 `NotesBrowserContainer` (`/notes`) doesn't create its own state; it reads
 the layout's service. The sidebar is its own `Material` and draws its
@@ -218,8 +224,8 @@ console (missing `body`/`pinned`, or dates stored as strings).
   pinned notes.
 
 - **Folders**: "New folder" is the `+` button next to "Folders" in the
-  sidebar (wide), a chip after the folder chips (narrow), or the button
-  shown when there are no folders yet. The pencil next to the selected
+  sidebar (wide), the first chip before the folder chips (narrow), or the
+  button shown when there are no folders yet. The pencil next to the selected
   folder's name renames it. Both open the same dialog
   (`showNoteFolderDialog` in `note_folder_dialog/`), backed by
   `NoteFolderFormStateService`, which validates the name with the
@@ -265,12 +271,13 @@ console (missing `body`/`pinned`, or dates stored as strings).
     when the note was last edited ("New note" on a new one) and the
     folder's name. The folder is plain text (no underline or dropdown
     arrow); tapping it opens a menu of folders to move the note to.
-    Under the header, a **row of icons**: pin, lock, delete and save
-    (a save icon, tooltip "Save" / "Create note"). The title and body
-    scroll under both rows, so a long note never pushes save off screen.
+    Under the header, a **row of icons**, also right-aligned: pin, lock,
+    delete and save (a save icon, tooltip "Save" / "Create note"). The
+    body scrolls under them, so a long note never pushes save off screen.
     Ctrl+S / Cmd+S saves too.
-  - The **title** has no underline or label, just a "Title" hint; it's
-    underlined only while focused (typing in it).
+  - The **title** is fixed under the icon row too; only the body scrolls.
+    It's large (`headlineMedium`, bold), has no underline or label, just a
+    "Title" hint, and is underlined only while focused (typing in it).
   - **Save** stays on the page and shows a "Note saved" snack bar
     (`EditNoteReady.justSaved`). It's disabled until something changed
     since the last save (`NoteFormView` compares against `initial`, which
@@ -456,6 +463,16 @@ Eight more ways into the same catalog, all reachable from the header nav:
   (`SearchContainer.initialQuery` → `SearchStateService`'s constructor);
   the item detail page's reference and year fields link here, since
   neither has its own dedicated browsing page.
+  It **searches notes too**: `SearchStateService` also watches
+  `NoteReadService.watchAll()` (the notes module's application layer, the
+  only way one module reaches another) and matches each note's title and
+  body with the same `SearchTerm.matchesAny`. `SearchLoaded.notes` holds
+  the matches; the page lists them first under "Notes (n)" (title and
+  first line of text; tapping one pushes `/notes/:id`), then the items
+  under "Items (n)". "No results" shows only when neither matches. Export
+  covers items only. The note rows are the search page's own
+  (`_NoteResultTile`), so catalog doesn't depend on the notes module's
+  presentation.
 
 `PaginatedItemGridView` (`presentation/paginated_item_grid_view.dart`) is
 the client-side-paginated grid `/tags`, `/topics`, `/authors`,

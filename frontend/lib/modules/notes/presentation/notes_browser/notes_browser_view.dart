@@ -34,11 +34,8 @@ class NotesBrowserView extends StatelessWidget {
   final void Function(NoteReadModel note) onNoteTap;
   final void Function(NoteReadModel note) onTogglePin;
 
-  /// A note dragged from [oldIndex] to [newIndex], the latter counted after
-  /// the note is taken out of the list.
   final void Function(int oldIndex, int newIndex) onReorder;
 
-  /// New note in the selected folder.
   final VoidCallback onNewNote;
   final VoidCallback onNewFolder;
   final void Function(NoteFolderReadModel folder) onRenameFolder;
@@ -77,8 +74,6 @@ class NotesBrowserView extends StatelessWidget {
           ? null
           : () => onDeleteFolder(selectedFolder),
     );
-    // On wide screens the folder sidebar is drawn by NotesShellContainer,
-    // so it stays on screen when a note is opened.
     final body = isNotesWideLayout(context)
         ? notesPane
         : Column(
@@ -95,9 +90,6 @@ class NotesBrowserView extends StatelessWidget {
           );
     if (selectedFolder == null) return body;
 
-    // Floating "new note" button, in the same place as the catalog's
-    // add-item one (which AppShellView hides on notes routes). A nested
-    // Scaffold, transparent, just to place it.
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: body,
@@ -133,29 +125,30 @@ class _FolderChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sorted = [...folders]
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Row(
         children: [
-          for (final folder in folders) ...[
-            ChoiceChip(
-              key: ValueKey('folder-${folder.id}'),
-              avatar: const Icon(Pixel.folder, size: 18),
-              label: Text(folder.name),
-              // Selection shows as the chip's background only.
-              showCheckmark: false,
-              selected: folder.id == selectedFolderId,
-              onSelected: (_) => onFolderSelected(folder.id),
-            ),
-            const SizedBox(width: 8),
-          ],
           ActionChip(
             key: const ValueKey('new-folder'),
             avatar: const Icon(Pixel.folderplus, size: 18),
             label: const Text('New folder'),
             onPressed: onNewFolder,
           ),
+          for (final folder in sorted) ...[
+            const SizedBox(width: 8),
+            ChoiceChip(
+              key: ValueKey('folder-${folder.id}'),
+              avatar: const Icon(Pixel.folder, size: 18),
+              label: Text(folder.name),
+              showCheckmark: false,
+              selected: folder.id == selectedFolderId,
+              onSelected: (_) => onFolderSelected(folder.id),
+            ),
+          ],
         ],
       ),
     );
@@ -183,7 +176,6 @@ class _NotesPane extends StatelessWidget {
   final VoidCallback? onRenameFolder;
   final VoidCallback? onDeleteFolder;
 
-  // Bottom room for the floating "new note" button.
   static const _padding = EdgeInsets.fromLTRB(16, 16, 16, 96);
 
   @override
@@ -205,8 +197,6 @@ class _NotesPane extends StatelessWidget {
         ],
       );
     }
-    // Notes are in the order the user left them: drag the handle (or long
-    // press a note) to move it.
     return ReorderableListView.builder(
       padding: _padding,
       header: header,

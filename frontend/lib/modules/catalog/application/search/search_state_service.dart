@@ -4,6 +4,8 @@ import 'package:core/modules/catalog/domain/search/search_term.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/modules/catalog/application/item/item_read_model.dart';
 import 'package:frontend/modules/catalog/application/item/item_read_service.dart';
+import 'package:frontend/modules/notes/application/note/note_read_model.dart';
+import 'package:frontend/modules/notes/application/note/note_read_service.dart';
 
 const searchDebounce = Duration(milliseconds: 300);
 
@@ -20,10 +22,12 @@ class SearchInProgress extends SearchState {
 }
 
 class SearchLoaded extends SearchState {
-  const SearchLoaded(this.query, this.items);
+  const SearchLoaded(this.query, this.items, {this.notes = const []});
 
   final String query;
   final List<ItemReadModel> items;
+
+  final List<NoteReadModel> notes;
 }
 
 class SearchError extends SearchState {
@@ -33,8 +37,11 @@ class SearchError extends SearchState {
 }
 
 class SearchStateService extends Cubit<SearchState> {
-  SearchStateService(this._readService, {String? initialQuery})
-    : super(const SearchIdle()) {
+  SearchStateService(
+    this._readService,
+    this._noteReadService, {
+    String? initialQuery,
+  }) : super(const SearchIdle()) {
     final trimmedInitialQuery = initialQuery?.trim();
     if (trimmedInitialQuery != null && trimmedInitialQuery.isNotEmpty) {
       _currentQuery = trimmedInitialQuery;
@@ -42,16 +49,27 @@ class SearchStateService extends Cubit<SearchState> {
     }
     _subscription = _readService.watchAll().listen((items) {
       _items = items;
-      final query = _currentQuery;
-      if (query != null) _runSearch(query);
+      _rerun();
+    });
+    _noteSubscription = _noteReadService.watchAll().listen((notes) {
+      _notes = notes;
+      _rerun();
     });
   }
 
   final ItemReadService _readService;
+  final NoteReadService _noteReadService;
   late final StreamSubscription<List<ItemReadModel>> _subscription;
+  late final StreamSubscription<List<NoteReadModel>> _noteSubscription;
   List<ItemReadModel> _items = const [];
+  List<NoteReadModel> _notes = const [];
   String? _currentQuery;
   Timer? _debounce;
+
+  void _rerun() {
+    final query = _currentQuery;
+    if (query != null) _runSearch(query);
+  }
 
   void onQueryChanged(String query) {
     _debounce?.cancel();
@@ -72,7 +90,10 @@ class SearchStateService extends Cubit<SearchState> {
       final matches = _items
           .where((item) => term.matchesAny(_searchableFields(item)))
           .toList();
-      emit(SearchLoaded(query, matches));
+      final noteMatches = _notes
+          .where((note) => term.matchesAny([note.title, note.body]))
+          .toList();
+      emit(SearchLoaded(query, matches, notes: noteMatches));
     } catch (error) {
       emit(SearchError(error.toString()));
     }
@@ -92,6 +113,7 @@ class SearchStateService extends Cubit<SearchState> {
   Future<void> close() {
     _debounce?.cancel();
     _subscription.cancel();
+    _noteSubscription.cancel();
     return super.close();
   }
 }

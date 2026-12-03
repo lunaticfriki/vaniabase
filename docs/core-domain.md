@@ -98,7 +98,9 @@ mechanism:
 `SearchTerm.matchesAny` directly against its own read model's fields
 rather than going through `Item.matches`/`ItemSearch` — the reusable
 part is the matching algorithm on `SearchTerm`, not the entity-shaped
-wrapper around it.
+wrapper around it. The same page searches notes by passing each note's
+title and body to `SearchTerm.matchesAny`, which is why it was kept
+generic.
 
 ## Identity — accounts and sessions
 

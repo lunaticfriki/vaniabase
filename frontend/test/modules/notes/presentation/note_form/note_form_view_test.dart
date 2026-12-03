@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/presentation/note_form/note_form_view.dart';
+import 'package:pixelarticons/pixel.dart';
 
 import '../../application/folder/note_folder_read_model_mother.dart';
 
@@ -151,23 +152,34 @@ void main() {
       expect(decorator().decoration.focusedBorder, isA<UnderlineInputBorder>());
     });
 
-    testWidgets('the folder is a name in the header, not a dropdown', (
-      tester,
-    ) async {
-      await pump(tester);
+    testWidgets(
+      'header: back on the left; date, folder and icons on the right',
+      (tester) async {
+        await pump(tester);
 
-      expect(find.byType(DropdownButton<String>), findsNothing);
-      final back = tester.getCenter(
-        find.byKey(const ValueKey('note-form-back')),
-      );
-      final folder = tester.getCenter(find.text('Inbox'));
-      final date = tester.getCenter(find.text('New note'));
-      final pin = tester.getCenter(find.byKey(const ValueKey('note-form-pin')));
-      expect(folder.dy, closeTo(back.dy, 1));
-      expect(date.dx, lessThan(folder.dx));
-      expect(date.dx, greaterThan(back.dx));
-      expect(pin.dy, greaterThan(back.dy));
-    });
+        expect(find.byType(DropdownButton<String>), findsNothing);
+        final back = tester.getCenter(
+          find.byKey(const ValueKey('note-form-back')),
+        );
+        final folder = tester.getCenter(find.text('Inbox'));
+        final date = tester.getCenter(find.text('New note'));
+        final pin = tester.getCenter(
+          find.byKey(const ValueKey('note-form-pin')),
+        );
+        expect(folder.dy, closeTo(back.dy, 1));
+        expect(date.dx, lessThan(folder.dx));
+        expect(date.dx, greaterThan(back.dx));
+        expect(pin.dy, greaterThan(back.dy));
+        expect(
+          tester.getTopRight(find.text('Inbox')).dx,
+          closeTo(1000 - 16, 1),
+        );
+        expect(
+          tester.getTopRight(find.byIcon(Pixel.save)).dx,
+          closeTo(1000 - 16, 1),
+        );
+      },
+    );
 
     testWidgets('shows the submit error', (tester) async {
       await pump(tester, errorMessage: 'permission denied');
@@ -237,33 +249,37 @@ void main() {
         expect(submitted, hasLength(1));
       });
 
-      testWidgets('keeps its toolbar on top while a long note scrolls', (
-        tester,
-      ) async {
-        await pump(
-          tester,
-          size: const Size(400, 700),
-          initial: NoteFormInitialValues(
-            folderId: 'f1',
-            title: 'Long',
-            body: List.filled(200, 'line').join('\n'),
-          ),
-          onToggleLock:
-              ({
-                required folderId,
-                required title,
-                required body,
-                required pinned,
-              }) {},
-        );
+      testWidgets(
+        'keeps its toolbar and title on top while a long note scrolls',
+        (tester) async {
+          await pump(
+            tester,
+            size: const Size(400, 700),
+            initial: NoteFormInitialValues(
+              folderId: 'f1',
+              title: 'Long',
+              body: List.filled(200, 'line').join('\n'),
+            ),
+            onToggleLock:
+                ({
+                  required folderId,
+                  required title,
+                  required body,
+                  required pinned,
+                }) {},
+          );
 
-        await tester.drag(find.byType(ListView), const Offset(0, -3000));
-        await tester.pumpAndSettle();
+          await tester.drag(find.byType(ListView), const Offset(0, -3000));
+          await tester.pumpAndSettle();
 
-        final save = find.byKey(const ValueKey('note-form-submit'));
-        expect(save, findsOneWidget);
-        expect(tester.getTopLeft(save).dy, lessThan(80));
-      });
+          final save = find.byKey(const ValueKey('note-form-submit'));
+          expect(save, findsOneWidget);
+          expect(tester.getTopLeft(save).dy, lessThan(80));
+          final title = find.byKey(const ValueKey('note-form-title'));
+          expect(title, findsOneWidget);
+          expect(tester.getTopLeft(title).dy, lessThan(140));
+        },
+      );
 
       testWidgets('locking hands over what is in the form', (tester) async {
         final locked = <String>[];

@@ -5,6 +5,7 @@ import 'package:frontend/modules/catalog/application/item/item_read_service.dart
 import 'package:frontend/modules/catalog/application/search/search_state_service.dart';
 import 'package:frontend/modules/catalog/presentation/bulk_export_feedback.dart';
 import 'package:frontend/modules/catalog/presentation/search/search_view.dart';
+import 'package:frontend/modules/notes/application/note/note_read_service.dart';
 import 'package:frontend/shared/layout/item_view_mode.dart';
 import 'package:frontend/shared/layout/item_view_mode_state_service.dart';
 import 'package:go_router/go_router.dart';
@@ -29,6 +30,7 @@ class _SearchContainerState extends State<SearchContainer> {
     super.initState();
     _stateService = SearchStateService(
       getIt<ItemReadService>(),
+      getIt<NoteReadService>(),
       initialQuery: widget.initialQuery,
     );
     _viewModeService = ItemViewModeStateService(
@@ -62,6 +64,7 @@ class _SearchContainerState extends State<SearchContainer> {
               onQueryChanged: (query) =>
                   context.read<SearchStateService>().onQueryChanged(query),
               onItemTap: (item) => context.push('/items/${item.id}'),
+              onNoteTap: (note) => context.push('/notes/${note.id}'),
               viewMode: viewMode,
               onViewModeChanged: (mode) =>
                   context.read<ItemViewModeStateService>().setMode(mode),

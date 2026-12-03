@@ -13,7 +13,6 @@ const _addItemFabHiddenRoutes = {
   '/items/import',
 };
 
-/// Notes pages have their own floating button (new note), or none.
 bool _isNotesRoute(String? path) =>
     path == '/notes' || (path?.startsWith('/notes/') ?? false);
 
@@ -24,6 +23,36 @@ class AppShellView extends StatelessWidget {
   final Widget child;
 
   bool get _isItemDetailPage => state.fullPath == '/items/:id';
+
+  Widget? _floatingButtons(BuildContext context) {
+    final path = state.fullPath;
+    if (_addItemFabHiddenRoutes.contains(path) || _isNotesRoute(path)) {
+      return null;
+    }
+    final addItem = FloatingActionButton(
+      key: const ValueKey('add-item-fab'),
+      heroTag: 'add-item-fab',
+      onPressed: () => context.go('/items/new'),
+      tooltip: 'Add item',
+      child: const Icon(Pixel.fileplus),
+    );
+    if (path != '/') return addItem;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        FloatingActionButton(
+          key: const ValueKey('add-note-fab'),
+          heroTag: 'add-note-fab',
+          onPressed: () => context.push('/notes/new'),
+          tooltip: 'New note',
+          child: const Icon(Pixel.noteplus),
+        ),
+        const SizedBox(height: 16),
+        addItem,
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,15 +84,7 @@ class AppShellView extends StatelessWidget {
               },
             ),
       body: child,
-      floatingActionButton:
-          _addItemFabHiddenRoutes.contains(state.fullPath) ||
-              _isNotesRoute(state.fullPath)
-          ? null
-          : FloatingActionButton(
-              onPressed: () => context.go('/items/new'),
-              tooltip: 'Add item',
-              child: const Icon(Pixel.fileplus),
-            ),
+      floatingActionButton: _floatingButtons(context),
     );
   }
 }

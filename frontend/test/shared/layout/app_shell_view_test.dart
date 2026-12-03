@@ -75,11 +75,25 @@ void main() {
     );
   }
 
-  testWidgets('shows the add-item FAB on the home page', (tester) async {
+  testWidgets('home has a new-note FAB above the add-item one', (tester) async {
     await tester.pumpWidget(buildApp('/'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNWidgets(2));
+    final note = tester.getCenter(find.byKey(const ValueKey('add-note-fab')));
+    final item = tester.getCenter(find.byKey(const ValueKey('add-item-fab')));
+    expect(note.dy, lessThan(item.dy));
+    expect(note.dx, closeTo(item.dx, 1));
+  });
+
+  testWidgets('the home new-note FAB opens a new note', (tester) async {
+    await tester.pumpWidget(buildApp('/'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('add-note-fab')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FloatingActionButton), findsNothing);
   });
 
   testWidgets('shows the add-item FAB on the items list page', (tester) async {
@@ -103,7 +117,6 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
 
-    // The add-item form is itself one of the hidden routes.
     expect(find.byType(FloatingActionButton), findsNothing);
   });
 
