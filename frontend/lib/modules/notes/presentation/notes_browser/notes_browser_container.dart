@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/modules/notes/application/notes_browser/notes_browser_state_service.dart';
+import 'package:frontend/modules/notes/presentation/note_folder_dialog/note_folder_dialog_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_view.dart';
 import 'package:go_router/go_router.dart';
 
@@ -24,6 +25,13 @@ class NotesBrowserContainer extends StatelessWidget {
           notesLoading: state.notesLoading,
           onFolderSelected: (id) => context.go('/notes?folder=$id'),
           onNoteTap: (note) => context.push('/notes/${note.id}'),
+          onNewNote: () =>
+              context.push('/notes/new?folder=${state.selectedFolderId}'),
+          onNewFolder: () => openNewFolderDialog(context),
+          onRenameFolder: (folder) =>
+              showNoteFolderDialog(context, folder: folder),
+          onDeleteFolder: (folder) =>
+              context.go('/notes/folders/${folder.id}/delete'),
         ),
       },
     );

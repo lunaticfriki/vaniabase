@@ -50,7 +50,9 @@ class _ItemListContainerState extends State<ItemListContainer> {
       format: widget.format,
       completed: widget.completed,
     );
-    _viewModeSubscription = _viewModeService.stream.listen((_) => _syncPageSize());
+    _viewModeSubscription = _viewModeService.stream.listen(
+      (_) => _syncPageSize(),
+    );
   }
 
   @override
@@ -99,12 +101,10 @@ class _ItemListContainerState extends State<ItemListContainer> {
                 result: result,
                 sortOption: widget.enableSort ? sortOption : null,
                 viewMode: viewMode,
-                onViewModeChanged: (mode) => context
-                    .read<ItemViewModeStateService>()
-                    .setMode(mode),
-                onSortChanged: (option) => context
-                    .read<ItemListStateService>()
-                    .setSortOption(option),
+                onViewModeChanged: (mode) =>
+                    context.read<ItemViewModeStateService>().setMode(mode),
+                onSortChanged: (option) =>
+                    context.read<ItemListStateService>().setSortOption(option),
                 onExport: () => exportItemsWithFeedback(
                   context,
                   _stateService.exportableItems(),

@@ -41,8 +41,12 @@ class _LoginContainerState extends State<LoginContainer> {
           isSubmitting: state is LoginInProgress,
           errorMessage: state is LoginFailure ? state.message : null,
           rememberedAccounts: state.rememberedAccounts,
-          onSubmit: ({required email, required password, required rememberPassword}) =>
-              context.read<LoginStateService>().submit(
+          onSubmit:
+              ({
+                required email,
+                required password,
+                required rememberPassword,
+              }) => context.read<LoginStateService>().submit(
                 email: email,
                 password: password,
                 rememberPassword: rememberPassword,

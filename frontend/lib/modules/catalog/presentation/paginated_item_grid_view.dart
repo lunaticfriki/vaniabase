@@ -88,7 +88,9 @@ class _PaginatedItemGridViewState extends State<PaginatedItemGridView> {
             ),
           ),
         SwipePageDetector(
-          onSwipeNext: _page < totalPages ? () => setState(() => _page++) : null,
+          onSwipeNext: _page < totalPages
+              ? () => setState(() => _page++)
+              : null,
           onSwipePrevious: _page > 1 ? () => setState(() => _page--) : null,
           child: ResponsiveItemGrid<ItemReadModel>(
             items: pageItems,

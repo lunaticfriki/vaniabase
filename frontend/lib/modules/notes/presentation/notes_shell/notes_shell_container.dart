@@ -4,11 +4,13 @@ import 'package:frontend/composition_root.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
 import 'package:frontend/modules/notes/application/notes_browser/notes_browser_state_service.dart';
+import 'package:frontend/modules/notes/presentation/note_folder_dialog/note_folder_dialog_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_view.dart';
 import 'package:frontend/modules/notes/presentation/notes_shell/note_folder_sidebar_view.dart';
 import 'package:go_router/go_router.dart';
 
-/// Layout shared by every notes route (`/notes`, `/notes/:id`).
+/// Layout shared by every notes route (`/notes`, `/notes/new`,
+/// `/notes/:id`, `/notes/:id/edit`, `/notes/folders/:folderId/delete`).
 ///
 /// Owns the [NotesBrowserStateService] for all of them, and on wide screens
 /// keeps the folder sidebar on screen while [child] (the folder's notes, or
@@ -16,6 +18,7 @@ import 'package:go_router/go_router.dart';
 class NotesShellContainer extends StatefulWidget {
   const NotesShellContainer({
     required this.child,
+    this.path,
     this.folderId,
     this.noteId,
     super.key,
@@ -23,7 +26,12 @@ class NotesShellContainer extends StatefulWidget {
 
   final Widget child;
 
-  /// `?folder=` of `/notes`.
+  /// Current location's path. Going from `/notes/:id/edit` back to
+  /// `/notes/:id` keeps the same [noteId], but the note may have been moved
+  /// to another folder, so a path change looks the note up again.
+  final String? path;
+
+  /// `?folder=` of `/notes`, or `:folderId` of the delete-folder page.
   final String? folderId;
 
   /// `:id` of `/notes/:id`.
@@ -53,7 +61,8 @@ class _NotesShellContainerState extends State<NotesShellContainer> {
     super.didUpdateWidget(oldWidget);
     final folderId = widget.folderId;
     final noteId = widget.noteId;
-    if (noteId != null && noteId != oldWidget.noteId) {
+    if (noteId != null &&
+        (noteId != oldWidget.noteId || widget.path != oldWidget.path)) {
       _stateService.showNote(noteId);
     } else if (folderId != null && folderId != oldWidget.folderId) {
       _stateService.selectFolder(folderId);
@@ -87,6 +96,7 @@ class _NotesShellContainerState extends State<NotesShellContainer> {
                         selectedFolderId: state.selectedFolderId,
                         onFolderSelected: (id) =>
                             context.go('/notes?folder=$id'),
+                        onNewFolder: () => openNewFolderDialog(context),
                       ),
                     _ => const SizedBox.shrink(),
                   },

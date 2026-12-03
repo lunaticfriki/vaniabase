@@ -3,6 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/composition_root.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
+import 'package:frontend/modules/notes/application/folder/note_folder_write_service.dart';
+import 'package:frontend/modules/notes/application/folder/note_move_target.dart';
+import 'package:frontend/modules/notes/application/note/note_write_service.dart';
+import 'package:frontend/modules/notes/presentation/delete_note_folder/delete_note_folder_container.dart';
+import 'package:frontend/modules/notes/presentation/add_note/add_note_container.dart';
+import 'package:frontend/modules/notes/presentation/edit_note/edit_note_container.dart';
+import 'package:frontend/modules/notes/presentation/note_form/note_form_view.dart';
 import 'package:frontend/modules/notes/presentation/note_detail/note_detail_view.dart';
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_container.dart';
 import 'package:frontend/modules/notes/presentation/note_detail/note_detail_container.dart';
@@ -18,13 +25,21 @@ class MockNoteFolderReadService extends Mock implements NoteFolderReadService {}
 
 class MockNoteReadService extends Mock implements NoteReadService {}
 
+class MockNoteWriteService extends Mock implements NoteWriteService {}
+
+class MockNoteFolderWriteService extends Mock
+    implements NoteFolderWriteService {}
+
 /// Same nesting as app_router.dart: a ShellRoute wrapping both notes routes.
 GoRouter _router(String initialLocation) => GoRouter(
   initialLocation: initialLocation,
   routes: [
     ShellRoute(
       builder: (context, state, child) => NotesShellContainer(
-        folderId: state.uri.queryParameters['folder'],
+        path: state.uri.path,
+        folderId:
+            state.uri.queryParameters['folder'] ??
+            state.pathParameters['folderId'],
         noteId: state.pathParameters['id'],
         child: child,
       ),
@@ -34,9 +49,25 @@ GoRouter _router(String initialLocation) => GoRouter(
           builder: (context, state) => const NotesBrowserContainer(),
         ),
         GoRoute(
+          path: '/notes/new',
+          builder: (context, state) =>
+              AddNoteContainer(folderId: state.uri.queryParameters['folder']),
+        ),
+        GoRoute(
           path: '/notes/:id',
           builder: (context, state) =>
               NoteDetailContainer(noteId: state.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: '/notes/folders/:folderId/delete',
+          builder: (context, state) => DeleteNoteFolderContainer(
+            folderId: state.pathParameters['folderId']!,
+          ),
+        ),
+        GoRoute(
+          path: '/notes/:id/edit',
+          builder: (context, state) =>
+              EditNoteContainer(noteId: state.pathParameters['id']!),
         ),
       ],
     ),
@@ -46,6 +77,7 @@ GoRouter _router(String initialLocation) => GoRouter(
 void main() {
   late MockNoteFolderReadService folders;
   late MockNoteReadService notes;
+  late MockNoteFolderWriteService folderWrites;
   final note = NoteReadModelMother.random(
     id: 'n2',
     folderId: 'f2',
@@ -55,6 +87,13 @@ void main() {
   setUp(() {
     folders = MockNoteFolderReadService();
     notes = MockNoteReadService();
+    folderWrites = MockNoteFolderWriteService();
+    when(
+      () => folderWrites.deleteFolder(
+        id: any(named: 'id'),
+        moves: any(named: 'moves'),
+      ),
+    ).thenAnswer((_) async {});
     when(() => folders.watchFolders()).thenAnswer(
       (_) => Stream.value([
         NoteFolderReadModelMother.random(id: 'f1', name: 'test folder'),
@@ -67,7 +106,9 @@ void main() {
     when(() => notes.getById(id: 'n2')).thenAnswer((_) async => note);
     getIt
       ..registerFactory<NoteFolderReadService>(() => folders)
-      ..registerFactory<NoteReadService>(() => notes);
+      ..registerFactory<NoteReadService>(() => notes)
+      ..registerFactory<NoteWriteService>(MockNoteWriteService.new)
+      ..registerFactory<NoteFolderWriteService>(() => folderWrites);
   });
 
   tearDown(() => getIt.reset());
@@ -134,5 +175,90 @@ void main() {
 
     expect(find.byType(NoteDetailView), findsOneWidget);
     expect(find.byType(NoteFolderSidebarView), findsNothing);
+  });
+
+  testWidgets('desktop: a new note is written next to the sidebar, in the '
+      'folder it was started from', (tester) async {
+    await pumpAt(tester, const Size(1200, 800), '/notes/new?folder=f2');
+
+    expect(find.byType(NoteFolderSidebarView), findsOneWidget);
+    final form = tester.widget<NoteFormView>(find.byType(NoteFormView));
+    expect(form.initial.folderId, 'f2');
+    verifyNever(() => notes.getById(id: 'new'));
+  });
+
+  testWidgets('desktop: the edit button opens the note in the form', (
+    tester,
+  ) async {
+    await pumpAt(tester, const Size(1200, 800), '/notes/n2');
+
+    await tester.tap(find.byKey(const ValueKey('edit-note')));
+    await tester.pumpAndSettle();
+
+    final form = tester.widget<NoteFormView>(find.byType(NoteFormView));
+    expect(form.initial.title, 'Paella');
+    expect(form.initial.folderId, 'f2');
+    expect(find.byType(NoteFolderSidebarView), findsOneWidget);
+  });
+
+  group('deleting a folder', () {
+    testWidgets('asks first, and cancelling deletes nothing', (tester) async {
+      await pumpAt(tester, const Size(1200, 800), '/notes/folders/f2/delete');
+
+      final sidebar = tester.widget<NoteFolderSidebarView>(
+        find.byType(NoteFolderSidebarView),
+      );
+      expect(sidebar.selectedFolderId, 'f2');
+      expect(find.text('Delete "Recipes"'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('delete-folder')));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete folder "Recipes"?'), findsOneWidget);
+      expect(
+        find.textContaining('1 note will be permanently deleted'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel').last);
+      await tester.pumpAndSettle();
+
+      verifyNever(
+        () => folderWrites.deleteFolder(
+          id: any(named: 'id'),
+          moves: any(named: 'moves'),
+        ),
+      );
+    });
+
+    testWidgets('moves the chosen notes to a new folder, then deletes', (
+      tester,
+    ) async {
+      await pumpAt(tester, const Size(1200, 800), '/notes/folders/f2/delete');
+
+      await tester.tap(find.text('Paella'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('move-selected')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New folder…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('note-folder-name')),
+        'Archive',
+      );
+      await tester.tap(find.text('Move'));
+      await tester.pumpAndSettle();
+      expect(find.text('Move to new folder "Archive"'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('delete-folder')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('confirm-delete-folder')));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => folderWrites.deleteFolder(
+          id: 'f2',
+          moves: {'n2': const NewFolderTarget('Archive')},
+        ),
+      ).called(1);
+    });
   });
 }

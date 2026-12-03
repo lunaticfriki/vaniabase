@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend/modules/notes/application/folder/note_folder_read_model.dart';
 import 'package:frontend/modules/notes/presentation/note_tile_view.dart';
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_view.dart';
 
@@ -12,7 +13,15 @@ void main() {
     NoteFolderReadModelMother.random(id: 'f2', name: 'Recipes'),
   ];
 
-  Future<void> pumpAt(WidgetTester tester, Size size) async {
+  Future<void> pumpAt(
+    WidgetTester tester,
+    Size size, {
+    List<NoteFolderReadModel>? withFolders,
+    VoidCallback? onNewNote,
+    VoidCallback? onNewFolder,
+    void Function(NoteFolderReadModel folder)? onRenameFolder,
+    void Function(NoteFolderReadModel folder)? onDeleteFolder,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -20,7 +29,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: NotesBrowserView(
-            folders: folders,
+            folders: withFolders ?? folders,
             selectedFolderId: 'f1',
             notes: [
               NoteReadModelMother.random(folderId: 'f1', title: 'test title'),
@@ -28,6 +37,10 @@ void main() {
             notesLoading: false,
             onFolderSelected: (_) {},
             onNoteTap: (_) {},
+            onNewNote: onNewNote ?? () {},
+            onNewFolder: onNewFolder ?? () {},
+            onRenameFolder: onRenameFolder ?? (_) {},
+            onDeleteFolder: onDeleteFolder ?? (_) {},
           ),
         ),
       ),
@@ -50,6 +63,79 @@ void main() {
 
       expect(find.byType(ChoiceChip), findsNWidgets(2));
       expect(find.byType(NoteTileView), findsOneWidget);
+    });
+
+    testWidgets('new note is offered for the selected folder', (tester) async {
+      var tapped = false;
+      await pumpAt(
+        tester,
+        const Size(1200, 800),
+        onNewNote: () => tapped = true,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('new-note')));
+
+      expect(tapped, isTrue);
+    });
+
+    testWidgets('rename renames the selected folder', (tester) async {
+      NoteFolderReadModel? renamed;
+      await pumpAt(
+        tester,
+        const Size(1200, 800),
+        onRenameFolder: (folder) => renamed = folder,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('rename-folder')));
+
+      expect(renamed?.id, 'f1');
+    });
+
+    testWidgets('delete deletes the selected folder', (tester) async {
+      NoteFolderReadModel? deleted;
+      await pumpAt(
+        tester,
+        const Size(1200, 800),
+        onDeleteFolder: (folder) => deleted = folder,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('delete-folder')));
+
+      expect(deleted?.id, 'f1');
+    });
+
+    testWidgets('narrow: a chip after the folders creates a new one', (
+      tester,
+    ) async {
+      var tapped = false;
+      await pumpAt(
+        tester,
+        const Size(375, 800),
+        onNewFolder: () => tapped = true,
+      );
+
+      await tester.ensureVisible(find.byKey(const ValueKey('new-folder')));
+      await tester.tap(find.byKey(const ValueKey('new-folder')));
+
+      expect(tapped, isTrue);
+    });
+
+    testWidgets('without folders, offers to create the first one', (
+      tester,
+    ) async {
+      var tapped = false;
+      await pumpAt(
+        tester,
+        const Size(1200, 800),
+        withFolders: const [],
+        onNewFolder: () => tapped = true,
+      );
+
+      expect(find.text('No folders yet.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('new-note')), findsNothing);
+      await tester.tap(find.text('New folder'));
+
+      expect(tapped, isTrue);
     });
   });
 }

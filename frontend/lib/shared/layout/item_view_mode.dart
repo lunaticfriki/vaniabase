@@ -32,7 +32,9 @@ extension ItemViewModeLayout on ItemViewMode {
 
   double minItemWidth(bool isWide) {
     if (this != ItemViewMode.grid) return 140;
-    return isWide ? itemViewModeGridDesktopMinItemWidth : _gridMobileMinItemWidth;
+    return isWide
+        ? itemViewModeGridDesktopMinItemWidth
+        : _gridMobileMinItemWidth;
   }
 
   double maxItemWidth(bool isWide) => switch (this) {

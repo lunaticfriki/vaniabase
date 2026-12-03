@@ -17,6 +17,10 @@ class NotesBrowserView extends StatelessWidget {
     required this.notesLoading,
     required this.onFolderSelected,
     required this.onNoteTap,
+    required this.onNewNote,
+    required this.onNewFolder,
+    required this.onRenameFolder,
+    required this.onDeleteFolder,
     super.key,
   });
 
@@ -27,16 +31,43 @@ class NotesBrowserView extends StatelessWidget {
   final ValueChanged<String> onFolderSelected;
   final void Function(NoteReadModel note) onNoteTap;
 
+  /// New note in the selected folder.
+  final VoidCallback onNewNote;
+  final VoidCallback onNewFolder;
+  final void Function(NoteFolderReadModel folder) onRenameFolder;
+  final void Function(NoteFolderReadModel folder) onDeleteFolder;
+
   @override
   Widget build(BuildContext context) {
     if (folders.isEmpty) {
-      return const Center(child: Text('No folders yet.'));
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('No folders yet.'),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onNewFolder,
+              icon: const Icon(Pixel.folderplus),
+              label: const Text('New folder'),
+            ),
+          ],
+        ),
+      );
     }
+    final selectedFolder = _selectedFolder;
     final notesPane = _NotesPane(
-      folderName: _selectedFolderName,
+      folderName: selectedFolder?.name ?? '',
       notes: notes,
       loading: notesLoading,
       onNoteTap: onNoteTap,
+      onNewNote: selectedFolder == null ? null : onNewNote,
+      onRenameFolder: selectedFolder == null
+          ? null
+          : () => onRenameFolder(selectedFolder),
+      onDeleteFolder: selectedFolder == null
+          ? null
+          : () => onDeleteFolder(selectedFolder),
     );
     // On wide screens the folder sidebar is drawn by NotesShellContainer,
     // so it stays on screen when a note is opened.
@@ -49,17 +80,18 @@ class NotesBrowserView extends StatelessWidget {
           folders: folders,
           selectedFolderId: selectedFolderId,
           onFolderSelected: onFolderSelected,
+          onNewFolder: onNewFolder,
         ),
         Expanded(child: notesPane),
       ],
     );
   }
 
-  String get _selectedFolderName {
+  NoteFolderReadModel? get _selectedFolder {
     for (final folder in folders) {
-      if (folder.id == selectedFolderId) return folder.name;
+      if (folder.id == selectedFolderId) return folder;
     }
-    return '';
+    return null;
   }
 }
 
@@ -68,11 +100,13 @@ class _FolderChips extends StatelessWidget {
     required this.folders,
     required this.selectedFolderId,
     required this.onFolderSelected,
+    required this.onNewFolder,
   });
 
   final List<NoteFolderReadModel> folders;
   final String? selectedFolderId;
   final ValueChanged<String> onFolderSelected;
+  final VoidCallback onNewFolder;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +125,12 @@ class _FolderChips extends StatelessWidget {
             ),
             const SizedBox(width: 8),
           ],
+          ActionChip(
+            key: const ValueKey('new-folder'),
+            avatar: const Icon(Pixel.folderplus, size: 18),
+            label: const Text('New folder'),
+            onPressed: onNewFolder,
+          ),
         ],
       ),
     );
@@ -103,12 +143,18 @@ class _NotesPane extends StatelessWidget {
     required this.notes,
     required this.loading,
     required this.onNoteTap,
+    required this.onNewNote,
+    required this.onRenameFolder,
+    required this.onDeleteFolder,
   });
 
   final String folderName;
   final List<NoteReadModel> notes;
   final bool loading;
   final void Function(NoteReadModel note) onNoteTap;
+  final VoidCallback? onNewNote;
+  final VoidCallback? onRenameFolder;
+  final VoidCallback? onDeleteFolder;
 
   @override
   Widget build(BuildContext context) {
@@ -116,11 +162,39 @@ class _NotesPane extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          folderName,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            color: theme.colorScheme.primary,
-          ),
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                folderName,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ),
+            if (onRenameFolder != null)
+              IconButton(
+                key: const ValueKey('rename-folder'),
+                onPressed: onRenameFolder,
+                icon: const Icon(Pixel.edit, size: 20),
+                tooltip: 'Rename folder',
+              ),
+            if (onDeleteFolder != null)
+              IconButton(
+                key: const ValueKey('delete-folder'),
+                onPressed: onDeleteFolder,
+                icon: const Icon(Pixel.trash, size: 20),
+                tooltip: 'Delete folder',
+              ),
+            const Spacer(),
+            if (onNewNote != null)
+              FilledButton.icon(
+                key: const ValueKey('new-note'),
+                onPressed: onNewNote,
+                icon: const Icon(Pixel.plus),
+                label: const Text('New note'),
+              ),
+          ],
         ),
         const SizedBox(height: 4),
         Text(

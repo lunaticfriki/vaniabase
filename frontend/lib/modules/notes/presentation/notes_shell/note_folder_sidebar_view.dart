@@ -10,12 +10,14 @@ class NoteFolderSidebarView extends StatelessWidget {
     required this.folders,
     required this.selectedFolderId,
     required this.onFolderSelected,
+    required this.onNewFolder,
     super.key,
   });
 
   final List<NoteFolderReadModel> folders;
   final String? selectedFolderId;
   final ValueChanged<String> onFolderSelected;
+  final VoidCallback onNewFolder;
 
   @override
   Widget build(BuildContext context) {
@@ -28,12 +30,24 @@ class NoteFolderSidebarView extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-            child: Text(
-              'Folders',
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+            padding: const EdgeInsets.fromLTRB(8, 0, 0, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Folders',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('new-folder'),
+                  onPressed: onNewFolder,
+                  icon: const Icon(Pixel.folderplus, size: 20),
+                  tooltip: 'New folder',
+                ),
+              ],
             ),
           ),
           for (final folder in folders)

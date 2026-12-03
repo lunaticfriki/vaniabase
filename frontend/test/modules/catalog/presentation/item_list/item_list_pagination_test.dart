@@ -18,11 +18,8 @@ void main() {
     (tester) async {
       final readService = MockItemReadService();
       when(
-        () => readService.watchAll(
-          category: null,
-          format: null,
-          completed: null,
-        ),
+        () =>
+            readService.watchAll(category: null, format: null, completed: null),
       ).thenAnswer((_) => Stream.value(ItemReadModelMother.list(45)));
       final service = ItemListStateService(readService);
       addTearDown(service.close);

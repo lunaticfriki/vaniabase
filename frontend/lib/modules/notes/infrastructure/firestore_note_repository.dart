@@ -2,13 +2,20 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_model.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_service.dart';
+import 'package:frontend/modules/notes/application/folder/note_folder_write_service.dart';
+import 'package:frontend/modules/notes/application/folder/note_move_target.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
+import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 import 'package:frontend/modules/notes/infrastructure/acl/note_folder_mapper.dart';
 import 'package:frontend/modules/notes/infrastructure/acl/note_mapper.dart';
 
 class FirestoreNoteRepository
-    implements NoteReadService, NoteFolderReadService {
+    implements
+        NoteReadService,
+        NoteWriteService,
+        NoteFolderReadService,
+        NoteFolderWriteService {
   FirestoreNoteRepository(this._firestore, this._firebaseAuth);
 
   final FirebaseFirestore _firestore;
@@ -39,7 +46,7 @@ class FirestoreNoteRepository
     if (limit != null) query = query.limit(limit);
     return query.snapshots().map(
       (snapshot) => snapshot.docs
-          .map((doc) => NoteMapper.toReadModel(doc.id, doc.data()))
+          .map((doc) => NoteMapper.toReadModel(doc.id, _dataOf(doc)))
           .toList(),
     );
   }
@@ -47,9 +54,8 @@ class FirestoreNoteRepository
   @override
   Future<NoteReadModel> getById({required String id}) async {
     final doc = await _notes.doc(id).get();
-    final data = doc.data();
-    if (data == null) throw StateError('note "$id" not found');
-    return NoteMapper.toReadModel(doc.id, data);
+    if (!doc.exists) throw StateError('note "$id" not found');
+    return NoteMapper.toReadModel(doc.id, _dataOf(doc));
   }
 
   /// Sorted client-side: a user has few folders, and this avoids a
@@ -63,7 +69,7 @@ class FirestoreNoteRepository
           (snapshot) =>
               snapshot.docs
                   .map(
-                    (doc) => NoteFolderMapper.toReadModel(doc.id, doc.data()),
+                    (doc) => NoteFolderMapper.toReadModel(doc.id, _dataOf(doc)),
                   )
                   .toList()
                 ..sort(
@@ -71,5 +77,151 @@ class FirestoreNoteRepository
                       a.name.toLowerCase().compareTo(b.name.toLowerCase()),
                 ),
         );
+  }
+
+  @override
+  Future<String> create({
+    required String folderId,
+    required String title,
+    required String body,
+    bool pinned = false,
+  }) async {
+    final doc = _notes.doc();
+    await doc.set({
+      'owner_id': _uid,
+      'folder_id': folderId,
+      'title': title,
+      'body': body,
+      'pinned': pinned,
+      'created_at': FieldValue.serverTimestamp(),
+      'updated_at': FieldValue.serverTimestamp(),
+    });
+    return doc.id;
+  }
+
+  @override
+  Future<void> update({
+    required String id,
+    String? folderId,
+    String? title,
+    String? body,
+    bool? pinned,
+  }) async {
+    await _notes.doc(id).update({
+      'folder_id': ?folderId,
+      'title': ?title,
+      'body': ?body,
+      'pinned': ?pinned,
+      'updated_at': FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
+  Future<void> delete({required String id}) async {
+    await _notes.doc(id).delete();
+  }
+
+  @override
+  Future<String> createFolder({required String name}) async {
+    final doc = _folders.doc();
+    await doc.set({
+      'owner_id': _uid,
+      'name': name,
+      'created_at': FieldValue.serverTimestamp(),
+      'updated_at': FieldValue.serverTimestamp(),
+    });
+    return doc.id;
+  }
+
+  @override
+  Future<void> renameFolder({required String id, required String name}) async {
+    await _folders.doc(id).update({
+      'name': name,
+      'updated_at': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Two phases, so a failure halfway can never lose a note the user chose
+  /// to keep: first the new folders and every move, then (only once those
+  /// are committed) the remaining notes and the folder itself. The notes
+  /// are read fresh from Firestore, so whatever is in the folder by now and
+  /// wasn't moved goes with it, as the confirmation said.
+  @override
+  Future<void> deleteFolder({
+    required String id,
+    required Map<String, NoteMoveTarget> moves,
+  }) async {
+    final uid = _uid;
+    final notes = await _notes
+        .where('owner_id', isEqualTo: uid)
+        .where('folder_id', isEqualTo: id)
+        .get();
+
+    final keepOps = <void Function(WriteBatch)>[];
+    final newFolderIds = <String, String>{};
+    String targetFolderId(NoteMoveTarget target) => switch (target) {
+      ExistingFolderTarget(:final folderId) => folderId,
+      NewFolderTarget(:final name) => newFolderIds.putIfAbsent(name, () {
+        final folder = _folders.doc();
+        keepOps.add(
+          (batch) => batch.set(folder, {
+            'owner_id': uid,
+            'name': name,
+            'created_at': FieldValue.serverTimestamp(),
+            'updated_at': FieldValue.serverTimestamp(),
+          }),
+        );
+        return folder.id;
+      }),
+    };
+
+    final deleteOps = <void Function(WriteBatch)>[];
+    for (final note in notes.docs) {
+      final target = moves[note.id];
+      if (target == null) {
+        deleteOps.add((batch) => batch.delete(note.reference));
+        continue;
+      }
+      final folderId = targetFolderId(target);
+      keepOps.add(
+        (batch) => batch.update(note.reference, {
+          'folder_id': folderId,
+          'updated_at': FieldValue.serverTimestamp(),
+        }),
+      );
+    }
+    deleteOps.add((batch) => batch.delete(_folders.doc(id)));
+
+    await _commitInChunks(keepOps);
+    await _commitInChunks(deleteOps);
+  }
+
+  /// Firestore caps a batch at 500 writes.
+  Future<void> _commitInChunks(List<void Function(WriteBatch)> ops) async {
+    const chunkSize = 450;
+    for (var start = 0; start < ops.length; start += chunkSize) {
+      final batch = _firestore.batch();
+      for (final op in ops.skip(start).take(chunkSize)) {
+        op(batch);
+      }
+      await batch.commit();
+    }
+  }
+
+  /// A write made on this device shows up in the live snapshots before the
+  /// server has filled in its `FieldValue.serverTimestamp()` dates, which
+  /// read as null until then. Those are shown as "now" instead of falling
+  /// back to the epoch (that fallback is for documents with no dates at all).
+  static Map<String, dynamic> _dataOf(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    final data = doc.data()!;
+    if (!doc.metadata.hasPendingWrites) return data;
+    final now = Timestamp.now();
+    return {
+      ...data,
+      'created_at': data['created_at'] ?? now,
+      'updated_at': data['updated_at'] ?? now,
+    };
   }
 }

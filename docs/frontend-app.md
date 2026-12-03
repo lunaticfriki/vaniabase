@@ -38,7 +38,10 @@ screen on-screen.
 | `/publishers` | Publishers, browsable by first letter | yes |
 | `/search` | Debounced text search across the catalog | yes |
 | `/notes` | Notes browser: folders, and the notes of the selected one (`?folder=<id>` preselects) | yes |
+| `/notes/new` | Write a note (`?folder=<id>` preselects its folder) | yes |
 | `/notes/:id` | Note detail | yes |
+| `/notes/:id/edit` | Edit, move, pin or delete a note | yes |
+| `/notes/folders/:folderId/delete` | Delete a folder, choosing which of its notes to move elsewhere first | yes |
 
 All of the above except `/login` and `/signup` share a persistent shell
 (`AppShellView`): a header with links to each page, a search button
@@ -125,20 +128,27 @@ support.
 
 ### Notes
 
-The `notes` module (`frontend/lib/modules/notes/`) reads two Firestore
-collections, `note_folders` and `notes`, through
-`FirestoreNoteRepository`, which implements both `NoteFolderReadService`
-and `NoteReadService`.
+The `notes` module (`frontend/lib/modules/notes/`) reads and writes two
+Firestore collections, `note_folders` and `notes`, through
+`FirestoreNoteRepository`, which implements `NoteFolderReadService`,
+`NoteReadService`, `NoteFolderWriteService` and `NoteWriteService`. The
+folder write methods are named `createFolder`/`renameFolder` so they
+don't clash with the note ones on that single class.
 
-Both notes routes, `/notes` and `/notes/:id`, sit inside a nested
-`ShellRoute` whose layout is `NotesShellContainer`
+Every notes route (`/notes`, `/notes/new`, `/notes/:id`,
+`/notes/:id/edit`, `/notes/folders/:folderId/delete`) sits inside a nested `ShellRoute` whose layout is
+`NotesShellContainer`
 (`modules/notes/presentation/notes_shell/notes_shell_container.dart`). It
-owns a single `NotesBrowserStateService` for both routes. That service
+owns a single `NotesBrowserStateService` for all of them. That service
 watches the user's folders (sorted by name client-side, so no composite
 index is needed), selects the requested folder (`?folder=`) or the first
 one, and watches that folder's notes, pinned first and then most
-recently updated. On `/notes/:id`, `showNote` looks up the note and
-selects its folder.
+recently updated. On `/notes/:id` and `/notes/:id/edit`, `showNote` looks
+up the note and selects its folder. It runs again whenever the path
+changes, not only the note id, so after a note is moved to another folder
+and saved, going back to `/notes/:id` selects its new folder.
+`/notes/new` is declared before `/notes/:id` so "new" isn't read as a
+note id.
 
 - **Wide screens** (≥ `notesBrowserWideBreakpoint`, 700px): the layout
   draws the folder sidebar (`NoteFolderSidebarView`) next to the current
@@ -167,7 +177,65 @@ doesn't import it: `app_router.dart` hands it to `HomeContainer` through
 `extraSections`, so the router stays the only place that composes
 modules. The mappers tolerate documents created by hand in the Firebase
 console (missing `body`/`pinned`, or dates stored as strings).
-Notes are read-only in the app for now.
+
+#### Writing notes and folders
+
+- **Folders**: "New folder" is the `+` button next to "Folders" in the
+  sidebar (wide), a chip after the folder chips (narrow), or the button
+  shown when there are no folders yet. The pencil next to the selected
+  folder's name renames it. Both open the same dialog
+  (`showNoteFolderDialog` in `note_folder_dialog/`), backed by
+  `NoteFolderFormStateService`, which validates the name with the
+  domain's `FolderName` (1-100 characters, trimmed). A new folder is
+  selected right away (`/notes?folder=<id>`).
+- **Deleting a folder**: the trash icon next to the selected folder's
+  name opens `/notes/folders/:folderId/delete` (`DeleteNoteFolderView`,
+  backed by `DeleteNoteFolderStateService`). The shell gets that
+  `:folderId` as its folder, so the sidebar keeps it highlighted. The page
+  lists the folder's notes, live, each with a checkbox and where it's
+  going. "Move selected to…" sends the selected notes to another existing
+  folder, to a new one ("New folder…" asks for a name, validated with
+  `FolderName`), or back to being deleted ("Don't move"). It can be
+  repeated, so notes can be split across several folders. Every note that
+  isn't moved is deleted with the folder. The page sums this up ("2 notes
+  will be moved, 1 note will be deleted.") and "Delete folder" asks for
+  confirmation with the same counts. Afterwards it goes to `/notes`, which
+  selects the first remaining folder.
+  - The plan is a `Map<noteId, NoteMoveTarget>`
+    (`application/folder/note_move_target.dart`):
+    `ExistingFolderTarget(folderId)` or `NewFolderTarget(name)`. New folders
+    exist only in the plan until the deletion is confirmed. Cancelling
+    creates nothing, and each distinct name becomes one folder.
+  - `NoteFolderWriteService.deleteFolder` does it in two phases. First it
+    commits the new folders and every move (moves bump `updated_at`, like
+    the domain's `Note.moveTo`). Only after that does it delete the
+    remaining notes and the folder. A failure halfway can therefore never
+    lose a note the user chose to keep. The folder's notes are re-read from
+    Firestore at that point, so a note that arrived after the page loaded
+    is deleted too, as the confirmation says. Writes go in `WriteBatch`es
+    of at most 450, under Firestore's 500-write limit.
+- **Notes**: "New note" (next to the folder name) opens
+  `/notes/new?folder=<selected>`. The note page's pencil opens
+  `/notes/:id/edit`. Both use `NoteFormView`: a folder dropdown (to move
+  the note), title, body, a pin toggle, and on edit a Delete button with
+  a confirmation dialog. `AddNoteStateService` and `EditNoteStateService`
+  validate with `validateNoteInputUtil`, which applies the domain's
+  `NoteTitle` (required, 1-200 characters) and `NoteBody` (optional, up
+  to 100000) and trims both. Saving goes to the note. Deleting goes to
+  the folder it was in. The form pages don't watch folders themselves:
+  they read the list from the shell's `NotesBrowserStateService`.
+- **Ids and dates**: new documents get Firestore auto ids (not the
+  domain's UUIDs), like catalog items. `created_at`/`updated_at` are
+  `FieldValue.serverTimestamp()`. Until the server confirms a local
+  write, the live snapshot has null there, so the repository shows those
+  dates as "now" (only when the document has pending writes). Otherwise
+  a new note would briefly read "1 Jan 1970".
+- **Live updates**: lists and the sidebar update on their own through the
+  existing snapshot listeners. The note page is loaded once, which is
+  fine because saving always navigates to a fresh `/notes/:id` page.
+- `NoteFormView` and `NoteFolderSidebarView` each wrap their content in
+  their own transparent `Material`, so field highlights and ink don't
+  land on the app shell's `Material` (see above).
 
 ### Home vs. "All items" vs. "Completed"
 
@@ -478,7 +546,9 @@ redirect decision, rather than flashing `/login` first.
   (list/two-columns/grid — instantiated once per page rather than as a
   single app-wide singleton, so each list page keeps its own choice).
   The notes module adds `NotesBrowserStateService`,
-  `NoteDetailStateService` and `LatestNotesStateService`. Each is
+  `NoteDetailStateService`, `LatestNotesStateService`,
+  `AddNoteStateService`, `EditNoteStateService`,
+  `NoteFolderFormStateService` and `DeleteNoteFolderStateService`. Each is
   implemented as a `Cubit<State>` (the sealed state classes live
   alongside their service in the same file, not split out separately),
   but named/placed to say what it *is* (application's reactive state

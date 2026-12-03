@@ -3,8 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/shared/pagination/pagination_control_view.dart';
 
 void main() {
-  Widget wrap(Widget child) =>
-      MaterialApp(home: Scaffold(body: Center(child: child)));
+  Widget wrap(Widget child) => MaterialApp(
+    home: Scaffold(body: Center(child: child)),
+  );
 
   testWidgets('typing a page number and submitting calls onPageChanged', (
     tester,

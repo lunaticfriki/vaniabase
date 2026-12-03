@@ -61,7 +61,10 @@ class LoginStateService extends Cubit<LoginState> {
       emit(LoginIdle(rememberedAccounts: accounts));
     } catch (error) {
       emit(
-        LoginFailure(error.toString(), rememberedAccounts: state.rememberedAccounts),
+        LoginFailure(
+          error.toString(),
+          rememberedAccounts: state.rememberedAccounts,
+        ),
       );
     }
   }

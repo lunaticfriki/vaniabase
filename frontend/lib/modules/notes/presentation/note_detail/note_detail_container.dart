@@ -45,8 +45,10 @@ class _NoteDetailContainerState extends State<NoteDetailContainer> {
           NoteDetailError(:final message) => Center(child: Text(message)),
           NoteDetailLoaded(:final note) => NoteDetailView(
             note: note,
-            onBack: () =>
-                context.canPop() ? context.pop() : context.go('/notes'),
+            onBack: () => context.canPop()
+                ? context.pop()
+                : context.go('/notes?folder=${note.folderId}'),
+            onEdit: () => context.go('/notes/${note.id}/edit'),
           ),
         },
       ),

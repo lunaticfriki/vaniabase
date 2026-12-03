@@ -15,6 +15,9 @@ import 'package:frontend/modules/catalog/presentation/tags/tags_container.dart';
 import 'package:frontend/modules/catalog/presentation/topics/topics_container.dart';
 import 'package:frontend/modules/identity/presentation/login/login_container.dart';
 import 'package:frontend/modules/identity/presentation/signup/signup_container.dart';
+import 'package:frontend/modules/notes/presentation/add_note/add_note_container.dart';
+import 'package:frontend/modules/notes/presentation/delete_note_folder/delete_note_folder_container.dart';
+import 'package:frontend/modules/notes/presentation/edit_note/edit_note_container.dart';
 import 'package:frontend/modules/notes/presentation/latest_notes/latest_notes_container.dart';
 import 'package:frontend/modules/notes/presentation/note_detail/note_detail_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_container.dart';
@@ -79,7 +82,10 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
           ),
           ShellRoute(
             builder: (context, state, child) => NotesShellContainer(
-              folderId: state.uri.queryParameters['folder'],
+              path: state.uri.path,
+              folderId:
+                  state.uri.queryParameters['folder'] ??
+                  state.pathParameters['folderId'],
               noteId: state.pathParameters['id'],
               child: child,
             ),
@@ -89,11 +95,39 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
                 pageBuilder: (context, state) =>
                     _fastPage(state, const NotesBrowserContainer()),
               ),
+              // Before `/notes/:id`, so "new" isn't read as a note id.
+              GoRoute(
+                path: '/notes/new',
+                pageBuilder: (context, state) => _fastPage(
+                  state,
+                  AddNoteContainer(
+                    folderId:
+                        state.uri.queryParameters['folder'] ??
+                        state.pathParameters['folderId'],
+                  ),
+                ),
+              ),
               GoRoute(
                 path: '/notes/:id',
                 pageBuilder: (context, state) => _fastPage(
                   state,
                   NoteDetailContainer(noteId: state.pathParameters['id']!),
+                ),
+              ),
+              GoRoute(
+                path: '/notes/folders/:folderId/delete',
+                pageBuilder: (context, state) => _fastPage(
+                  state,
+                  DeleteNoteFolderContainer(
+                    folderId: state.pathParameters['folderId']!,
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: '/notes/:id/edit',
+                pageBuilder: (context, state) => _fastPage(
+                  state,
+                  EditNoteContainer(noteId: state.pathParameters['id']!),
                 ),
               ),
             ],

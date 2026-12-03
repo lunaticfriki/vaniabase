@@ -10,7 +10,11 @@ void main() {
     NoteFolderReadModelMother.random(id: 'f2', name: 'Recipes'),
   ];
 
-  Future<void> pump(WidgetTester tester, {ValueChanged<String>? onSelected}) {
+  Future<void> pump(
+    WidgetTester tester, {
+    ValueChanged<String>? onSelected,
+    VoidCallback? onNewFolder,
+  }) {
     return tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -20,6 +24,7 @@ void main() {
               folders: folders,
               selectedFolderId: 'f1',
               onFolderSelected: onSelected ?? (_) {},
+              onNewFolder: onNewFolder ?? () {},
             ),
           ),
         ),
@@ -48,6 +53,15 @@ void main() {
       await tester.tap(find.text('Recipes'));
 
       expect(selected, 'f2');
+    });
+
+    testWidgets('the new-folder button calls onNewFolder', (tester) async {
+      var tapped = false;
+      await pump(tester, onNewFolder: () => tapped = true);
+
+      await tester.tap(find.byKey(const ValueKey('new-folder')));
+
+      expect(tapped, isTrue);
     });
   });
 }
