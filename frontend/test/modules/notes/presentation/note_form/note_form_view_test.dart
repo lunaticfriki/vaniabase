@@ -84,7 +84,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Recipes').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Create note'));
+      await tester.tap(find.byTooltip('Create note'));
       await tester.pump();
 
       expect(submitted, [
@@ -95,7 +95,7 @@ void main() {
     testWidgets('does not submit without a title', (tester) async {
       final submitted = await pump(tester);
 
-      await tester.tap(find.text('Create note'));
+      await tester.tap(find.byTooltip('Create note'));
       await tester.pump();
 
       expect(submitted, isEmpty);
@@ -132,6 +132,43 @@ void main() {
       expect(deleted, isTrue);
     });
 
+    testWidgets('the title is underlined only while typing in it', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        initial: const NoteFormInitialValues(folderId: 'f1', title: 'Paella'),
+      );
+      InputDecorator decorator() => tester.widget(
+        find.descendant(
+          of: find.byKey(const ValueKey('note-form-title')),
+          matching: find.byType(InputDecorator),
+        ),
+      );
+
+      expect(decorator().isFocused, isFalse);
+      expect(decorator().decoration.enabledBorder, InputBorder.none);
+      expect(decorator().decoration.focusedBorder, isA<UnderlineInputBorder>());
+    });
+
+    testWidgets('the folder is a name in the header, not a dropdown', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      expect(find.byType(DropdownButton<String>), findsNothing);
+      final back = tester.getCenter(
+        find.byKey(const ValueKey('note-form-back')),
+      );
+      final folder = tester.getCenter(find.text('Inbox'));
+      final date = tester.getCenter(find.text('New note'));
+      final pin = tester.getCenter(find.byKey(const ValueKey('note-form-pin')));
+      expect(folder.dy, closeTo(back.dy, 1));
+      expect(date.dx, lessThan(folder.dx));
+      expect(date.dx, greaterThan(back.dx));
+      expect(pin.dy, greaterThan(back.dy));
+    });
+
     testWidgets('shows the submit error', (tester) async {
       await pump(tester, errorMessage: 'permission denied');
 
@@ -159,7 +196,7 @@ void main() {
                 required pinned,
               }) {},
         );
-        FilledButton save() =>
+        IconButton save() =>
             tester.widget(find.byKey(const ValueKey('note-form-submit')));
         expect(save().onPressed, isNull);
 
@@ -169,7 +206,7 @@ void main() {
         );
         await tester.pump();
         expect(save().onPressed, isNotNull);
-        await tester.tap(find.text('Save'));
+        await tester.tap(find.byTooltip('Save'));
         await tester.pump();
 
         expect(submitted.single.body, 'Rice and saffron');

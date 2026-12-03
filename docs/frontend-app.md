@@ -261,9 +261,16 @@ console (missing `body`/`pinned`, or dates stored as strings).
   is `EditNoteContainer` (backed by `EditNoteStateService`), there's no
   separate read-only page or edit button. Both it and `/notes/new` use
   `NoteFormView`:
-  - A **toolbar fixed at the top** (back, pin, lock, delete, Save) with
-    the fields (folder dropdown, title, body) scrolling under it, so a long
-    note never pushes Save off screen. Ctrl+S / Cmd+S saves too.
+  - A **header fixed at the top**: back arrow on the left; on the right
+    when the note was last edited ("New note" on a new one) and the
+    folder's name. The folder is plain text (no underline or dropdown
+    arrow); tapping it opens a menu of folders to move the note to.
+    Under the header, a **row of icons**: pin, lock, delete and save
+    (a save icon, tooltip "Save" / "Create note"). The title and body
+    scroll under both rows, so a long note never pushes save off screen.
+    Ctrl+S / Cmd+S saves too.
+  - The **title** has no underline or label, just a "Title" hint; it's
+    underlined only while focused (typing in it).
   - **Save** stays on the page and shows a "Note saved" snack bar
     (`EditNoteReady.justSaved`). It's disabled until something changed
     since the last save (`NoteFormView` compares against `initial`, which
@@ -273,9 +280,10 @@ console (missing `body`/`pinned`, or dates stored as strings).
   - **Pin** is saved right away on an existing note (`onTogglePin`,
     writing only `pinned`); on a new note it's part of the form.
   - **Lock** (existing notes only) makes the note read-only: fields become
-    `readOnly` (text can still be selected and copied), Save disappears,
-    Delete is disabled, and a "Locked: unlock to edit" line shows under
-    the toolbar. Locking also saves whatever was typed (one write with
+    `readOnly` (text can still be selected and copied), the folder can't
+    be changed, the save icon disappears, Delete is disabled, and a
+    "Locked: unlock to edit" line shows above the title. Locking also
+    saves whatever was typed (one write with
     `locked: true`), so nothing unsaved hides behind a read-only note.
     Unlocking writes only `locked: false`. `EditNoteStateService` refuses
     to save or delete a locked note on its own as well, mirroring the
