@@ -18,6 +18,7 @@ import 'package:frontend/modules/identity/presentation/signup/signup_container.d
 import 'package:frontend/modules/notes/presentation/add_note/add_note_container.dart';
 import 'package:frontend/modules/notes/presentation/delete_note_folder/delete_note_folder_container.dart';
 import 'package:frontend/modules/notes/presentation/edit_note/edit_note_container.dart';
+import 'package:frontend/modules/notes/presentation/note_card_grid_view.dart';
 import 'package:frontend/modules/notes/presentation/latest_notes/latest_notes_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_shell/notes_shell_container.dart';
@@ -176,7 +177,11 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
             path: '/search',
             pageBuilder: (context, state) => _fastPage(
               state,
-              SearchContainer(initialQuery: state.uri.queryParameters['q']),
+              SearchContainer(
+                initialQuery: state.uri.queryParameters['q'],
+                noteResultsBuilder: (notes, onNoteTap) =>
+                    NoteCardGridView(notes: notes, onNoteTap: onNoteTap),
+              ),
             ),
           ),
           GoRoute(

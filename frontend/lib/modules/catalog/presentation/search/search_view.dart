@@ -9,6 +9,12 @@ import 'package:frontend/shared/layout/item_view_mode_toggle.dart';
 import 'package:frontend/shared/layout/responsive_item_grid.dart';
 import 'package:pixelarticons/pixel.dart';
 
+typedef NoteResultsBuilder =
+    Widget Function(
+      List<NoteReadModel> notes,
+      void Function(NoteReadModel note) onNoteTap,
+    );
+
 class SearchView extends StatelessWidget {
   const SearchView({
     required this.state,
@@ -16,6 +22,7 @@ class SearchView extends StatelessWidget {
     required this.onQueryChanged,
     required this.onItemTap,
     required this.onNoteTap,
+    required this.noteResultsBuilder,
     required this.viewMode,
     required this.onViewModeChanged,
     this.onExport,
@@ -27,6 +34,7 @@ class SearchView extends StatelessWidget {
   final void Function(String query) onQueryChanged;
   final void Function(ItemReadModel item) onItemTap;
   final void Function(NoteReadModel note) onNoteTap;
+  final NoteResultsBuilder noteResultsBuilder;
   final ItemViewMode viewMode;
   final ValueChanged<ItemViewMode> onViewModeChanged;
   final VoidCallback? onExport;
@@ -84,6 +92,7 @@ class SearchView extends StatelessWidget {
               state: state,
               onItemTap: onItemTap,
               onNoteTap: onNoteTap,
+              noteResultsBuilder: noteResultsBuilder,
               viewMode: viewMode,
               isWide: isWide,
             ),
@@ -99,6 +108,7 @@ class _SearchResults extends StatelessWidget {
     required this.state,
     required this.onItemTap,
     required this.onNoteTap,
+    required this.noteResultsBuilder,
     required this.viewMode,
     required this.isWide,
   });
@@ -106,6 +116,7 @@ class _SearchResults extends StatelessWidget {
   final SearchState state;
   final void Function(ItemReadModel item) onItemTap;
   final void Function(NoteReadModel note) onNoteTap;
+  final NoteResultsBuilder noteResultsBuilder;
   final ItemViewMode viewMode;
   final bool isWide;
 
@@ -131,8 +142,7 @@ class _SearchResults extends StatelessWidget {
                 ),
               if (notes.isNotEmpty) ...[
                 _SectionTitle('Notes (${notes.length})'),
-                for (final note in notes)
-                  _NoteResultTile(note: note, onTap: () => onNoteTap(note)),
+                noteResultsBuilder(notes, onNoteTap),
                 const SizedBox(height: 16),
                 if (items.isNotEmpty) _SectionTitle('Items (${items.length})'),
               ],
@@ -173,35 +183,6 @@ class _SectionTitle extends StatelessWidget {
         style: theme.textTheme.titleMedium?.copyWith(
           color: theme.colorScheme.primary,
         ),
-      ),
-    );
-  }
-}
-
-class _NoteResultTile extends StatelessWidget {
-  const _NoteResultTile({required this.note, required this.onTap});
-
-  final NoteReadModel note;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final preview = note.preview;
-    return Card(
-      key: ValueKey('search-note-${note.id}'),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        leading: const Icon(Pixel.notes),
-        title: Text(
-          note.title.isEmpty ? 'Untitled' : note.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: preview.isEmpty
-            ? null
-            : Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis),
-        onTap: onTap,
       ),
     );
   }

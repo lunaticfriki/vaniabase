@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/catalog/application/search/search_state_service.dart';
 import 'package:frontend/modules/catalog/presentation/search/search_view.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
+import 'package:frontend/modules/notes/presentation/note_card_grid_view.dart';
+import 'package:frontend/modules/notes/presentation/note_card_view.dart';
 import 'package:frontend/shared/layout/item_view_mode.dart';
 
 import '../../../notes/application/note/note_read_model_mother.dart';
@@ -26,6 +28,8 @@ void main() {
             onQueryChanged: (_) {},
             onItemTap: (_) {},
             onNoteTap: tapped.add,
+            noteResultsBuilder: (notes, onNoteTap) =>
+                NoteCardGridView(notes: notes, onNoteTap: onNoteTap),
             viewMode: ItemViewMode.grid,
             onViewModeChanged: (_) {},
           ),
@@ -36,11 +40,13 @@ void main() {
   }
 
   group('SearchView', () {
-    testWidgets('lists matching notes, which open when tapped', (tester) async {
+    testWidgets('shows matching notes as cards, which open when tapped', (
+      tester,
+    ) async {
       final note = NoteReadModelMother.random(
         id: 'n1',
         title: 'Reading list',
-        body: 'Dune, again',
+        body: '**Dune**, again',
       );
       final tapped = await pump(
         tester,
@@ -54,8 +60,10 @@ void main() {
       expect(find.text('Notes (1)'), findsOneWidget);
       expect(find.text('Items (1)'), findsOneWidget);
       expect(find.text('Reading list'), findsOneWidget);
+      expect(find.byType(NoteCardView), findsOneWidget);
+      expect(find.text('Dune, again'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('search-note-n1')));
+      await tester.tap(find.text('Reading list'));
       expect(tapped, [note]);
     });
 

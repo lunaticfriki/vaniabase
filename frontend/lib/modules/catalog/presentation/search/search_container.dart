@@ -12,9 +12,14 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SearchContainer extends StatefulWidget {
-  const SearchContainer({this.initialQuery, super.key});
+  const SearchContainer({
+    required this.noteResultsBuilder,
+    this.initialQuery,
+    super.key,
+  });
 
   final String? initialQuery;
+  final NoteResultsBuilder noteResultsBuilder;
 
   @override
   State<SearchContainer> createState() => _SearchContainerState();
@@ -65,6 +70,7 @@ class _SearchContainerState extends State<SearchContainer> {
                   context.read<SearchStateService>().onQueryChanged(query),
               onItemTap: (item) => context.push('/items/${item.id}'),
               onNoteTap: (note) => context.push('/notes/${note.id}'),
+              noteResultsBuilder: widget.noteResultsBuilder,
               viewMode: viewMode,
               onViewModeChanged: (mode) =>
                   context.read<ItemViewModeStateService>().setMode(mode),

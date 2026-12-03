@@ -324,8 +324,7 @@ console (missing `body`/`pinned`, or dates stored as strings).
   an offset accent-coloured block), each showing the date, title and the
   first lines of the body as plain text (`richTextPlainTextUtil` strips
   the Markdown, so `**rice**` previews as "rice"; search matches against
-  that same plain text, and its result rows show `NoteReadModel.preview`,
-  the first non-empty line of that plain text). Drag a card by its handle (the grip icon in its
+  that same plain text). Drag a card by its handle (the grip icon in its
   top-left corner), or long-press it anywhere, and drop it on another card
   (outlined in the accent colour while hovered): it takes that card's place
   (`_DraggableNoteCard`, a `Draggable`/`LongPressDraggable` inside a
@@ -554,12 +553,14 @@ Eight more ways into the same catalog, all reachable from the header nav:
   `NoteReadService.watchAll()` (the notes module's application layer, the
   only way one module reaches another) and matches each note's title and
   body with the same `SearchTerm.matchesAny`. `SearchLoaded.notes` holds
-  the matches; the page lists them first under "Notes (n)" (title and
-  first line of text; tapping one pushes `/notes/:id`), then the items
-  under "Items (n)". "No results" shows only when neither matches. Export
-  covers items only. The note rows are the search page's own
-  (`_NoteResultTile`), so catalog doesn't depend on the notes module's
-  presentation.
+  the matches; the page shows them first under "Notes (n)", as the same
+  cards as the notes browser (tapping one pushes `/notes/:id`), then the
+  items under "Items (n)". "No results" shows only when neither matches.
+  Export covers items only. Catalog still doesn't depend on the notes
+  module's presentation: `SearchView`/`SearchContainer` take a
+  `noteResultsBuilder`, and `app_router.dart` passes one that builds the
+  notes module's `NoteCardGridView` (a non-scrolling grid of
+  `NoteCardView`s, also used by home's "Latest notes").
 
 `PaginatedItemGridView` (`presentation/paginated_item_grid_view.dart`) is
 the client-side-paginated grid `/tags`, `/topics`, `/authors`,
