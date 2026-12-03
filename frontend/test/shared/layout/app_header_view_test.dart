@@ -35,6 +35,7 @@ void main() {
     VoidCallback? onNavigateTags,
     VoidCallback? onNavigateItems,
     VoidCallback? onNavigateNotes,
+    VoidCallback? onNavigatePinnedNotes,
   }) {
     return MultiBlocProvider(
       providers: [
@@ -59,6 +60,7 @@ void main() {
             onNavigateAddItem: () {},
             onNavigateImport: () {},
             onNavigateNotes: onNavigateNotes ?? () {},
+            onNavigatePinnedNotes: onNavigatePinnedNotes ?? () {},
             onLogout: () {},
           ),
         ),
@@ -68,7 +70,7 @@ void main() {
 
   testWidgets(
     'wide screen: catalog pages are grouped under a Database dropdown, '
-    'followed by the Notes module icon, no hamburger',
+    'followed by a Notes dropdown, no hamburger',
     (tester) async {
       tester.view.physicalSize = const Size(1024, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -79,7 +81,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Database'), findsOneWidget);
-      expect(find.widgetWithIcon(IconButton, Pixel.notes), findsOneWidget);
+      // Notes is labelled like Database, not a bare icon.
+      expect(find.text('Notes'), findsOneWidget);
+      expect(find.widgetWithIcon(IconButton, Pixel.notes), findsNothing);
       expect(find.widgetWithIcon(IconButton, Pixel.search), findsOneWidget);
       // Catalog pages are no longer inline icons.
       expect(find.widgetWithIcon(IconButton, Pixel.grid), findsNothing);
@@ -88,7 +92,7 @@ void main() {
 
       // Notes sits right after the Database dropdown.
       expect(
-        tester.getTopLeft(find.byIcon(Pixel.notes)).dx,
+        tester.getTopLeft(find.text('Notes')).dx,
         greaterThan(tester.getTopLeft(find.text('Database')).dx),
       );
 
@@ -111,12 +115,36 @@ void main() {
         expect(find.text(label), findsOneWidget, reason: label);
       }
       expect(
-        find.text('Notes'),
+        find.text('Pinned'),
         findsNothing,
-        reason: 'Notes is its own module',
+        reason: 'Notes pages are in their own dropdown',
       );
     },
   );
+
+  testWidgets('wide screen: the Notes dropdown lists its pages', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var navigatedToPinned = false;
+
+    await tester.pumpWidget(
+      buildApp(onNavigatePinnedNotes: () => navigatedToPinned = true),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Notes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('All notes'), findsOneWidget);
+    expect(find.text('Complete collection'), findsNothing);
+    await tester.tap(find.text('Pinned'));
+    await tester.pumpAndSettle();
+
+    expect(navigatedToPinned, isTrue);
+  });
 
   testWidgets('wide screen: picking a Database entry navigates there', (
     tester,
@@ -199,6 +227,21 @@ void main() {
       expect(navigatedToItems, isTrue);
     });
 
+    testWidgets('Pinned, inside Notes, opens the pinned notes', (
+      tester,
+    ) async {
+      var navigatedToPinned = false;
+      await openMenu(
+        tester,
+        buildApp(onNavigatePinnedNotes: () => navigatedToPinned = true),
+      );
+
+      await tester.tap(find.text('Pinned'));
+      await tester.pumpAndSettle();
+
+      expect(navigatedToPinned, isTrue);
+    });
+
     testWidgets('Notes opens the notes', (tester) async {
       var navigatedToNotes = false;
       await openMenu(
@@ -219,11 +262,17 @@ void main() {
 
       final databaseX = tester.getTopLeft(find.text('Database')).dx;
       expect(tester.getTopLeft(find.text('Notes')).dx, databaseX);
-      for (final link in ['Complete collection', 'Tags', 'Import']) {
+      for (final link in [
+        'Complete collection',
+        'Tags',
+        'Import',
+        'All notes',
+        'Pinned',
+      ]) {
         expect(
           tester.getTopLeft(find.text(link)).dx,
           databaseX + navSubItemIndent,
-          reason: '$link sits inside Database',
+          reason: '$link sits inside its module',
         );
       }
     });
@@ -255,6 +304,7 @@ void main() {
               onNavigateAddItem: () {},
               onNavigateImport: () {},
               onNavigateNotes: () {},
+              onNavigatePinnedNotes: () {},
               onLogout: () {},
             ),
           ),
@@ -305,6 +355,7 @@ void main() {
             onNavigateAddItem: () {},
             onNavigateImport: () {},
             onNavigateNotes: () {},
+            onNavigatePinnedNotes: () {},
             onLogout: () {},
           ),
         ),

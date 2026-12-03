@@ -8,6 +8,7 @@ import 'package:pixelarticons/pixel.dart';
 
 const navWideBreakpoint = 640.0;
 const databaseSectionLabel = 'Database';
+const notesSectionLabel = 'Notes';
 
 /// How far a module's links sit inside it in the narrow menu: the width of
 /// a row's icon plus its gap, so the links' icons line up under the
@@ -16,9 +17,7 @@ const navSubItemIndent = 32.0;
 
 Future<void> _showResponsiveMenu(
   BuildContext context, {
-  required _NavItem database,
-  required List<_NavItem> databaseItems,
-  required List<_NavItem> moduleItems,
+  required List<_NavModule> modules,
   required String? greetingName,
   required ThemeMode themeMode,
   required ValueChanged<ThemeMode> onThemeChanged,
@@ -44,14 +43,15 @@ Future<void> _showResponsiveMenu(
         ),
         const PopupMenuDivider(),
       ],
-      // Modules are top-level rows, all aligned; Database opens its home
-      // (the complete collection), like Notes, and its pages are listed
-      // indented underneath.
-      _moduleMenuItem(database),
-      for (final item in databaseItems)
-        _navMenuItem(item, indent: navSubItemIndent),
-      const PopupMenuDivider(),
-      for (final item in moduleItems) _moduleMenuItem(item),
+      // Modules are top-level rows, all aligned: each opens its home (the
+      // complete collection, all notes), and its pages are listed indented
+      // underneath.
+      for (final (index, module) in modules.indexed) ...[
+        if (index > 0) const PopupMenuDivider(),
+        _moduleMenuItem(module.home),
+        for (final item in module.items)
+          _navMenuItem(item, indent: navSubItemIndent),
+      ],
       const PopupMenuDivider(),
       for (final mode in ThemeMode.values)
         PopupMenuItem<VoidCallback>(
@@ -157,28 +157,30 @@ class _ModuleLabel extends StatelessWidget {
   }
 }
 
-/// Wide-screen "Database" dropdown: every catalog page, grouped so the
-/// header reads as modules (Database, Notes, ...) rather than one long row.
-class _DatabaseMenuButton extends StatelessWidget {
-  const _DatabaseMenuButton({required this.items});
+/// Wide-screen module dropdown (Database, Notes, ...): the module's pages,
+/// grouped so the header reads as modules rather than one long row.
+class _ModuleMenuButton extends StatelessWidget {
+  const _ModuleMenuButton({required this.module});
 
-  final List<_NavItem> items;
+  final _NavModule module;
 
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<VoidCallback>(
-      tooltip: databaseSectionLabel,
+      tooltip: module.home.label,
       onSelected: (onTap) => onTap(),
-      itemBuilder: (context) => [for (final item in items) _navMenuItem(item)],
+      itemBuilder: (context) => [
+        for (final item in module.items) _navMenuItem(item),
+      ],
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Pixel.server),
+            Icon(module.home.icon),
             const SizedBox(width: 6),
             Text(
-              databaseSectionLabel,
+              module.home.label,
               style: Theme.of(context).textTheme.labelLarge,
             ),
             const Icon(Pixel.chevrondown, size: 18),
@@ -256,6 +258,15 @@ class _AccentColorSwatch extends StatelessWidget {
   }
 }
 
+/// A header module: [home] is its own row/label (tapping it in the narrow
+/// menu opens the module's home page), [items] its pages.
+class _NavModule {
+  const _NavModule({required this.home, required this.items});
+
+  final _NavItem home;
+  final List<_NavItem> items;
+}
+
 class _NavItem {
   const _NavItem({
     required this.label,
@@ -284,6 +295,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
     required this.onNavigateAddItem,
     required this.onNavigateImport,
     required this.onNavigateNotes,
+    required this.onNavigatePinnedNotes,
     required this.onLogout,
     super.key,
   });
@@ -302,6 +314,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onNavigateAddItem;
   final VoidCallback onNavigateImport;
   final VoidCallback onNavigateNotes;
+  final VoidCallback onNavigatePinnedNotes;
   final VoidCallback onLogout;
 
   @override
@@ -370,13 +383,34 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
       ),
       _NavItem(label: 'Import', icon: Pixel.upload, onTap: onNavigateImport),
     ];
-    final database = _NavItem(
-      label: databaseSectionLabel,
-      icon: Pixel.server,
-      onTap: onNavigateItems,
-    );
-    final moduleItems = [
-      _NavItem(label: 'Notes', icon: Pixel.notes, onTap: onNavigateNotes),
+    final modules = [
+      _NavModule(
+        home: _NavItem(
+          label: databaseSectionLabel,
+          icon: Pixel.server,
+          onTap: onNavigateItems,
+        ),
+        items: databaseItems,
+      ),
+      _NavModule(
+        home: _NavItem(
+          label: notesSectionLabel,
+          icon: Pixel.notes,
+          onTap: onNavigateNotes,
+        ),
+        items: [
+          _NavItem(
+            label: 'All notes',
+            icon: Pixel.notes,
+            onTap: onNavigateNotes,
+          ),
+          _NavItem(
+            label: 'Pinned',
+            icon: Pixel.pin,
+            onTap: onNavigatePinnedNotes,
+          ),
+        ],
+      ),
     ];
 
     return AppBar(
@@ -416,13 +450,8 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _DatabaseMenuButton(items: databaseItems),
-                        for (final item in moduleItems)
-                          IconButton(
-                            onPressed: item.onTap,
-                            icon: Icon(item.icon),
-                            tooltip: item.label,
-                          ),
+                        for (final module in modules)
+                          _ModuleMenuButton(module: module),
                         PopupMenuButton<ThemeMode>(
                           tooltip: 'Theme',
                           icon: Icon(_themeModeIcon(themeMode)),
@@ -474,9 +503,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
                     tooltip: 'Menu',
                     onPressed: () => _showResponsiveMenu(
                       context,
-                      database: database,
-                      databaseItems: databaseItems,
-                      moduleItems: moduleItems,
+                      modules: modules,
                       greetingName: greetingName,
                       themeMode: themeMode,
                       onThemeChanged: onThemeChanged,

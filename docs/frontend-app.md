@@ -38,6 +38,7 @@ screen on-screen.
 | `/publishers` | Publishers, browsable by first letter | yes |
 | `/search` | Debounced text search across the catalog | yes |
 | `/notes` | Notes browser: folders, and the notes of the selected one (`?folder=<id>` preselects) | yes |
+| `/notes/pinned` | Pinned notes from every folder | yes |
 | `/notes/new` | Write a note (`?folder=<id>` preselects its folder) | yes |
 | `/notes/:id` | Note detail | yes |
 | `/notes/:id/edit` | Edit, move, pin or delete a note | yes |
@@ -77,10 +78,13 @@ added (`app_header_view.dart`):
   collection (`/items`), just as tapping "Notes" opens `/notes`. Its
   pages are listed under it, indented by `navSubItemIndent` (32px, an
   icon plus its gap) so their icons line up under the "Database" label.
-- **Other modules** (currently just **Notes**) follow as their own entries:
-  an icon right after the Database dropdown on wide screens, and below a
-  divider in the narrow menu. There they share Database's module row style
-  (`_moduleMenuItem`: accent-coloured icon, bold label), aligned with it.
+- **Notes** is built the same way, right after it: "All notes" (`/notes`)
+  and "Pinned" (`/notes/pinned`), more to come. Every module is a
+  `_NavModule` (a `home` entry plus its `items`). On wide screens each is a
+  `_ModuleMenuButton` dropdown labelled with icon and name ("Database",
+  "Notes"). In the narrow menu each is a module row (`_moduleMenuItem`:
+  accent-coloured icon, bold label; tapping it opens `home`), with its
+  items indented beneath and a divider between modules.
 - Theme, accent colour and log out come last, as before. Search stays
   pinned in the header.
 
@@ -141,7 +145,7 @@ Firestore collections, `note_folders` and `notes`, through
 folder write methods are named `createFolder`/`renameFolder` so they
 don't clash with the note ones on that single class.
 
-Every notes route (`/notes`, `/notes/new`, `/notes/:id`,
+Every notes route (`/notes`, `/notes/pinned`, `/notes/new`, `/notes/:id`,
 `/notes/:id/edit`, `/notes/folders/:folderId/delete`) sits inside a nested `ShellRoute` whose layout is
 `NotesShellContainer`
 (`modules/notes/presentation/notes_shell/notes_shell_container.dart`). It
@@ -153,8 +157,19 @@ recently updated. On `/notes/:id` and `/notes/:id/edit`, `showNote` looks
 up the note and selects its folder. It runs again whenever the path
 changes, not only the note id, so after a note is moved to another folder
 and saved, going back to `/notes/:id` selects its new folder.
-`/notes/new` is declared before `/notes/:id` so "new" isn't read as a
-note id.
+`/notes/pinned` and `/notes/new` are declared before `/notes/:id` so
+"pinned" and "new" aren't read as note ids.
+
+`/notes/pinned` (`PinnedNotesContainer` → `PinnedNotesView`, backed by
+`PinnedNotesStateService`) lists pinned notes from every folder, most
+recently updated first, each with its unpin button. Unpinning drops the
+note from the list live. It watches `NoteReadService.watchAll(pinned:
+true)`, a server-side `where('pinned', ...)` that needs the composite
+index (`owner_id`, `pinned`, `updated_at` desc) in
+`firestore.indexes.json`. Until that index is deployed and built, the page
+shows Firestore's error. The sidebar stays on this page but highlights no
+folder (`NotesShellContainer` passes no selected folder for this path),
+since the page spans them all.
 
 - **Wide screens** (≥ `notesBrowserWideBreakpoint`, 700px): the layout
   draws the folder sidebar (`NoteFolderSidebarView`) next to the current

@@ -15,6 +15,8 @@ import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_
 import 'package:frontend/modules/notes/presentation/note_detail/note_detail_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_shell/note_folder_sidebar_view.dart';
 import 'package:frontend/modules/notes/presentation/notes_shell/notes_shell_container.dart';
+import 'package:frontend/modules/notes/presentation/pinned_notes/pinned_notes_view.dart';
+import 'package:frontend/modules/notes/presentation/pinned_notes/pinned_notes_container.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -47,6 +49,10 @@ GoRouter _router(String initialLocation) => GoRouter(
         GoRoute(
           path: '/notes',
           builder: (context, state) => const NotesBrowserContainer(),
+        ),
+        GoRoute(
+          path: '/notes/pinned',
+          builder: (context, state) => const PinnedNotesContainer(),
         ),
         GoRoute(
           path: '/notes/new',
@@ -104,6 +110,9 @@ void main() {
       () => notes.watchAll(folderId: any(named: 'folderId')),
     ).thenAnswer((_) => Stream.value([note]));
     when(() => notes.getById(id: 'n2')).thenAnswer((_) async => note);
+    when(
+      () => notes.watchAll(pinned: true),
+    ).thenAnswer((_) => Stream.value([note]));
     getIt
       ..registerFactory<NoteFolderReadService>(() => folders)
       ..registerFactory<NoteReadService>(() => notes)
@@ -260,5 +269,17 @@ void main() {
         ),
       ).called(1);
     });
+  });
+
+  testWidgets('desktop: pinned notes sit next to the sidebar, with no '
+      'folder highlighted', (tester) async {
+    await pumpAt(tester, const Size(1200, 800), '/notes/pinned');
+
+    expect(find.byType(PinnedNotesView), findsOneWidget);
+    final sidebar = tester.widget<NoteFolderSidebarView>(
+      find.byType(NoteFolderSidebarView),
+    );
+    expect(sidebar.selectedFolderId, isNull);
+    verifyNever(() => notes.getById(id: 'pinned'));
   });
 }

@@ -34,13 +34,20 @@ class FirestoreNoteRepository
       _firestore.collection('note_folders');
 
   @override
-  Stream<List<NoteReadModel>> watchAll({String? folderId, int? limit}) {
+  Stream<List<NoteReadModel>> watchAll({
+    String? folderId,
+    bool? pinned,
+    int? limit,
+  }) {
     Query<Map<String, dynamic>> query = _notes.where(
       'owner_id',
       isEqualTo: _uid,
     );
     if (folderId != null) {
       query = query.where('folder_id', isEqualTo: folderId);
+    }
+    if (pinned != null) {
+      query = query.where('pinned', isEqualTo: pinned);
     }
     query = query.orderBy('updated_at', descending: true);
     if (limit != null) query = query.limit(limit);

@@ -10,7 +10,7 @@ import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_
 import 'package:frontend/modules/notes/presentation/notes_shell/note_folder_sidebar_view.dart';
 import 'package:go_router/go_router.dart';
 
-/// Layout shared by every notes route (`/notes`, `/notes/new`,
+/// Layout shared by every notes route (`/notes`, `/notes/pinned`, `/notes/new`,
 /// `/notes/:id`, `/notes/:id/edit`, `/notes/folders/:folderId/delete`).
 ///
 /// Owns the [NotesBrowserStateService] for all of them, and on wide screens
@@ -95,7 +95,10 @@ class _NotesShellContainerState extends State<NotesShellContainer> {
                         when folders.isNotEmpty =>
                       NoteFolderSidebarView(
                         folders: folders,
-                        selectedFolderId: state.selectedFolderId,
+                        // The pinned page spans every folder.
+                        selectedFolderId: widget.path == '/notes/pinned'
+                            ? null
+                            : state.selectedFolderId,
                         onFolderSelected: (id) =>
                             context.go('/notes?folder=$id'),
                         onNewFolder: () => openNewFolderDialog(context),
