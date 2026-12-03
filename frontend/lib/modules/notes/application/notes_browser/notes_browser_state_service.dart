@@ -5,6 +5,7 @@ import 'package:frontend/modules/notes/application/folder/note_folder_read_model
 import 'package:frontend/modules/notes/application/folder/note_folder_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
+import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 
 sealed class NotesBrowserState {
   const NotesBrowserState();
@@ -48,7 +49,8 @@ class NotesBrowserError extends NotesBrowserState {
 class NotesBrowserStateService extends Cubit<NotesBrowserState> {
   NotesBrowserStateService(
     this._folderReadService,
-    this._noteReadService, {
+    this._noteReadService,
+    this._noteWriteService, {
     String? initialFolderId,
   }) : _selectedFolderId = initialFolderId,
        super(const NotesBrowserLoading()) {
@@ -60,6 +62,7 @@ class NotesBrowserStateService extends Cubit<NotesBrowserState> {
 
   final NoteFolderReadService _folderReadService;
   final NoteReadService _noteReadService;
+  final NoteWriteService _noteWriteService;
   late final StreamSubscription<List<NoteFolderReadModel>> _foldersSubscription;
   StreamSubscription<List<NoteReadModel>>? _notesSubscription;
 
@@ -92,6 +95,12 @@ class NotesBrowserStateService extends Cubit<NotesBrowserState> {
       // The note page shows its own error.
     }
   }
+
+  /// The watched list re-emits on its own (Firestore applies the write
+  /// locally first), re-sorting pinned notes to the top. Throws when the
+  /// write fails, for the page to report.
+  Future<void> togglePinned(NoteReadModel note) =>
+      _noteWriteService.update(id: note.id, pinned: !note.pinned);
 
   void _onFolders(List<NoteFolderReadModel> folders) {
     _folders = folders;

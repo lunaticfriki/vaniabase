@@ -31,7 +31,11 @@ void main() {
     accentColor = AccentColorStateService(preferences);
   });
 
-  Widget buildApp({VoidCallback? onNavigateTags}) {
+  Widget buildApp({
+    VoidCallback? onNavigateTags,
+    VoidCallback? onNavigateItems,
+    VoidCallback? onNavigateNotes,
+  }) {
     return MultiBlocProvider(
       providers: [
         BlocProvider.value(value: session),
@@ -42,7 +46,7 @@ void main() {
         home: Scaffold(
           appBar: AppHeaderView(
             onNavigateHome: () {},
-            onNavigateItems: () {},
+            onNavigateItems: onNavigateItems ?? () {},
             onNavigateCompleted: () {},
             onNavigateCategories: () {},
             onNavigateFormats: () {},
@@ -54,7 +58,7 @@ void main() {
             onNavigateSearch: () {},
             onNavigateAddItem: () {},
             onNavigateImport: () {},
-            onNavigateNotes: () {},
+            onNavigateNotes: onNavigateNotes ?? () {},
             onLogout: () {},
           ),
         ),
@@ -168,6 +172,61 @@ void main() {
     expect(find.text('Dark'), findsOneWidget);
     // Not authenticated in this test, so no logout entry.
     expect(find.text('Log out'), findsNothing);
+  });
+
+  group('narrow screen menu', () {
+    Future<void> openMenu(WidgetTester tester, Widget app) async {
+      tester.view.physicalSize = const Size(375, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Pixel.menu));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Database opens the complete collection', (tester) async {
+      var navigatedToItems = false;
+      await openMenu(
+        tester,
+        buildApp(onNavigateItems: () => navigatedToItems = true),
+      );
+
+      await tester.tap(find.text('Database'));
+      await tester.pumpAndSettle();
+
+      expect(navigatedToItems, isTrue);
+    });
+
+    testWidgets('Notes opens the notes', (tester) async {
+      var navigatedToNotes = false;
+      await openMenu(
+        tester,
+        buildApp(onNavigateNotes: () => navigatedToNotes = true),
+      );
+
+      await tester.tap(find.text('Notes'));
+      await tester.pumpAndSettle();
+
+      expect(navigatedToNotes, isTrue);
+    });
+
+    testWidgets('Database and Notes are aligned, Database links indented', (
+      tester,
+    ) async {
+      await openMenu(tester, buildApp());
+
+      final databaseX = tester.getTopLeft(find.text('Database')).dx;
+      expect(tester.getTopLeft(find.text('Notes')).dx, databaseX);
+      for (final link in ['Complete collection', 'Tags', 'Import']) {
+        expect(
+          tester.getTopLeft(find.text(link)).dx,
+          databaseX + navSubItemIndent,
+          reason: '$link sits inside Database',
+        );
+      }
+    });
   });
 
   testWidgets('title navigates home when tapped', (tester) async {

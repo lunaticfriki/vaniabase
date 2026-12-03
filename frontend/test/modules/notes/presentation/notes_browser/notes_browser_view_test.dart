@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_model.dart';
+import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/presentation/note_tile_view.dart';
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_view.dart';
 
@@ -21,6 +22,7 @@ void main() {
     VoidCallback? onNewFolder,
     void Function(NoteFolderReadModel folder)? onRenameFolder,
     void Function(NoteFolderReadModel folder)? onDeleteFolder,
+    void Function(NoteReadModel note)? onTogglePin,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -32,11 +34,16 @@ void main() {
             folders: withFolders ?? folders,
             selectedFolderId: 'f1',
             notes: [
-              NoteReadModelMother.random(folderId: 'f1', title: 'test title'),
+              NoteReadModelMother.random(
+                id: 'n1',
+                folderId: 'f1',
+                title: 'test title',
+              ),
             ],
             notesLoading: false,
             onFolderSelected: (_) {},
             onNoteTap: (_) {},
+            onTogglePin: onTogglePin ?? (_) {},
             onNewNote: onNewNote ?? () {},
             onNewFolder: onNewFolder ?? () {},
             onRenameFolder: onRenameFolder ?? (_) {},
@@ -63,6 +70,18 @@ void main() {
 
       expect(find.byType(ChoiceChip), findsNWidgets(2));
       expect(find.byType(NoteTileView), findsOneWidget);
+    });
+
+    testWidgets('new note is a floating button', (tester) async {
+      await pumpAt(tester, const Size(375, 800));
+
+      expect(
+        find.descendant(
+          of: find.byType(FloatingActionButton),
+          matching: find.byTooltip('New note'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('new note is offered for the selected folder', (tester) async {
@@ -136,6 +155,30 @@ void main() {
       await tester.tap(find.text('New folder'));
 
       expect(tapped, isTrue);
+    });
+
+    testWidgets('each note has a pin button', (tester) async {
+      NoteReadModel? toggled;
+      await pumpAt(
+        tester,
+        const Size(1200, 800),
+        onTogglePin: (note) => toggled = note,
+      );
+
+      expect(find.byTooltip('Pin'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('pin-n1')));
+
+      expect(toggled?.id, 'n1');
+    });
+
+    testWidgets('narrow: the selected folder chip has no checkmark', (
+      tester,
+    ) async {
+      await pumpAt(tester, const Size(375, 800));
+
+      final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip));
+      expect(chips.every((chip) => chip.showCheckmark == false), isTrue);
+      expect(chips.where((chip) => chip.selected), hasLength(1));
     });
   });
 }

@@ -11,6 +11,7 @@ class LatestNotesView extends StatelessWidget {
     required this.notes,
     required this.onNoteTap,
     required this.onSeeAll,
+    this.onTogglePin,
     this.loading = false,
     this.errorMessage,
     super.key,
@@ -22,7 +23,8 @@ class LatestNotesView extends StatelessWidget {
     super.key,
   }) : notes = const [],
        loading = true,
-       errorMessage = null;
+       errorMessage = null,
+       onTogglePin = null;
 
   const LatestNotesView.error(
     String message, {
@@ -31,13 +33,17 @@ class LatestNotesView extends StatelessWidget {
     super.key,
   }) : notes = const [],
        loading = false,
-       errorMessage = message;
+       errorMessage = message,
+       onTogglePin = null;
 
   final List<NoteReadModel> notes;
   final bool loading;
   final String? errorMessage;
   final void Function(NoteReadModel note) onNoteTap;
   final VoidCallback onSeeAll;
+
+  /// Shows a pin/unpin button on each note when given.
+  final void Function(NoteReadModel note)? onTogglePin;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +106,7 @@ class LatestNotesView extends StatelessWidget {
           key: ValueKey(note.id),
           note: note,
           onTap: () => onNoteTap(note),
+          onTogglePin: onTogglePin == null ? null : () => onTogglePin!(note),
         ),
     ];
   }

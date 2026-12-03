@@ -50,7 +50,9 @@ menu, on any screen width, so it's one tap away regardless of layout),
 and a floating **Add item** button bottom-right on every shell page except
 the add/import/detail/edit ones (where it would either be redundant or
 overlap the page's own controls — see `_addItemFabHiddenRoutes` in
-`app_shell_view.dart`); a footer with a GitHub link and the current year.
+`app_shell_view.dart`), and on every notes route (`_isNotesRoute`): the
+notes browser shows its own floating **New note** button in that same
+spot instead, and the other notes pages have none; a footer with a GitHub link and the current year.
 The light/dark theme toggle and the logout button (signed-in only) live
 inside the nav menu itself rather than as separate pinned header buttons —
 on screens narrower than `navWideBreakpoint` (640px) that means they're
@@ -70,11 +72,15 @@ added (`app_header_view.dart`):
 - **Database** groups every catalog page: complete collection, completed,
   categories, formats, tags, topics, authors, languages, publishers, add
   item and import. On wide screens it's a single dropdown button
-  (`_DatabaseMenuButton`). In the narrow hamburger menu it's a "Database"
-  heading with those pages under it.
+  (`_DatabaseMenuButton`). In the narrow hamburger menu "Database" is a
+  module row of its own: tapping it opens its home, the complete
+  collection (`/items`), just as tapping "Notes" opens `/notes`. Its
+  pages are listed under it, indented by `navSubItemIndent` (32px, an
+  icon plus its gap) so their icons line up under the "Database" label.
 - **Other modules** (currently just **Notes**) follow as their own entries:
   an icon right after the Database dropdown on wide screens, and below a
-  divider in the narrow menu.
+  divider in the narrow menu. There they share Database's module row style
+  (`_moduleMenuItem`: accent-coloured icon, bold label), aligned with it.
 - Theme, accent colour and log out come last, as before. Search stays
   pinned in the header.
 
@@ -159,7 +165,9 @@ note id.
   the notes list was (`NoteDetailView` has no centred max-width column).
   Clicking a folder goes to `/notes?folder=<id>`.
 - **Narrow screens**: no sidebar. `/notes` shows folder chips above the
-  notes, and an open note is full screen.
+  notes, and an open note is full screen. The selected chip is shown by
+  its background alone (`showCheckmark: false`), like the sidebar's
+  highlighted row.
 
 `NotesBrowserContainer` (`/notes`) doesn't create its own state; it reads
 the layout's service. The sidebar is its own `Material` and draws its
@@ -179,6 +187,18 @@ modules. The mappers tolerate documents created by hand in the Firebase
 console (missing `body`/`pinned`, or dates stored as strings).
 
 #### Writing notes and folders
+
+- **Pinning**: every note row (`NoteTileView`) in a folder's list and in
+  home's "Latest notes" has a pin button: accent-coloured when pinned,
+  faded when not ("Pin"/"Unpin" tooltips). It calls `togglePinned` on
+  `NotesBrowserStateService` or `LatestNotesStateService`, which writes
+  `pinned` through `NoteWriteService.update`. The lists re-render on their
+  own from the snapshot listeners, with pinned notes on top in a folder. A
+  failed write shows a snack bar (`toggleNotePinUtil`). Like every note
+  write, pinning bumps `updated_at` (the domain's `Note.pin`/`unpin` do
+  too), so a newly pinned or unpinned note also moves to the top of
+  "Latest notes". Without `onTogglePin` the tile only shows a pin icon on
+  pinned notes.
 
 - **Folders**: "New folder" is the `+` button next to "Folders" in the
   sidebar (wide), a chip after the folder chips (narrow), or the button
@@ -214,10 +234,13 @@ console (missing `body`/`pinned`, or dates stored as strings).
     Firestore at that point, so a note that arrived after the page loaded
     is deleted too, as the confirmation says. Writes go in `WriteBatch`es
     of at most 450, under Firestore's 500-write limit.
-- **Notes**: "New note" (next to the folder name) opens
+- **Notes**: the floating "New note" button (bottom-right, like the
+  catalog's "Add item", shown when a folder is selected) opens
   `/notes/new?folder=<selected>`. The note page's pencil opens
-  `/notes/:id/edit`. Both use `NoteFormView`: a folder dropdown (to move
-  the note), title, body, a pin toggle, and on edit a Delete button with
+  `/notes/:id/edit`. `NotesBrowserView` places that button with a nested,
+  transparent `Scaffold`, and its list keeps 96px of bottom padding so
+  the button never covers the last note. Both pages use `NoteFormView`: a
+  folder dropdown (to move the note), title, body, a pin toggle, and on edit a Delete button with
   a confirmation dialog. `AddNoteStateService` and `EditNoteStateService`
   validate with `validateNoteInputUtil`, which applies the domain's
   `NoteTitle` (required, 1-200 characters) and `NoteBody` (optional, up

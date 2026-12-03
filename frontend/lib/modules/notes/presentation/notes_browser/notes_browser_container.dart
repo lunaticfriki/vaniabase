@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/modules/notes/application/notes_browser/notes_browser_state_service.dart';
 import 'package:frontend/modules/notes/presentation/note_folder_dialog/note_folder_dialog_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_view.dart';
+import 'package:frontend/modules/notes/presentation/toggle_note_pin_util.dart';
 import 'package:go_router/go_router.dart';
 
 /// `/notes`: the selected folder's notes. Its state service is provided by
@@ -25,6 +26,10 @@ class NotesBrowserContainer extends StatelessWidget {
           notesLoading: state.notesLoading,
           onFolderSelected: (id) => context.go('/notes?folder=$id'),
           onNoteTap: (note) => context.push('/notes/${note.id}'),
+          onTogglePin: (note) => toggleNotePinUtil(
+            context,
+            () => context.read<NotesBrowserStateService>().togglePinned(note),
+          ),
           onNewNote: () =>
               context.push('/notes/new?folder=${state.selectedFolderId}'),
           onNewFolder: () => openNewFolderDialog(context),

@@ -65,5 +65,28 @@ void main() {
       await tester.tap(find.text('See all'));
       expect(seeAll, isTrue);
     });
+
+    testWidgets('each note can be pinned or unpinned from home', (
+      tester,
+    ) async {
+      final pinned = NoteReadModelMother.random(id: 'p', pinned: true);
+      final unpinned = NoteReadModelMother.random(id: 'u');
+      String? toggled;
+      await pump(
+        tester,
+        LatestNotesView(
+          notes: [pinned, unpinned],
+          onNoteTap: (_) {},
+          onSeeAll: () {},
+          onTogglePin: (note) => toggled = note.id,
+        ),
+      );
+
+      expect(find.byTooltip('Unpin'), findsOneWidget);
+      expect(find.byTooltip('Pin'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('pin-u')));
+
+      expect(toggled, 'u');
+    });
   });
 }

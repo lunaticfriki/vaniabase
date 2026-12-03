@@ -4,10 +4,19 @@ import 'package:frontend/modules/notes/application/shared/format_note_date_util.
 import 'package:pixelarticons/pixel.dart';
 
 class NoteTileView extends StatelessWidget {
-  const NoteTileView({required this.note, required this.onTap, super.key});
+  const NoteTileView({
+    required this.note,
+    required this.onTap,
+    this.onTogglePin,
+    super.key,
+  });
 
   final NoteReadModel note;
   final VoidCallback onTap;
+
+  /// When given, the pin is a button (pin/unpin) shown on every note;
+  /// otherwise it's only an indicator on pinned notes.
+  final VoidCallback? onTogglePin;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +62,24 @@ class NoteTileView extends StatelessWidget {
                   ],
                 ),
               ),
-              if (note.pinned) ...[
+              if (onTogglePin != null) ...[
+                const SizedBox(width: 4),
+                IconButton(
+                  key: ValueKey('pin-${note.id}'),
+                  onPressed: onTogglePin,
+                  isSelected: note.pinned,
+                  icon: Icon(
+                    Pixel.pin,
+                    size: 18,
+                    color: note.pinned
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.5,
+                          ),
+                  ),
+                  tooltip: note.pinned ? 'Unpin' : 'Pin',
+                ),
+              ] else if (note.pinned) ...[
                 const SizedBox(width: 12),
                 Icon(Pixel.pin, size: 18, color: theme.colorScheme.primary),
               ],

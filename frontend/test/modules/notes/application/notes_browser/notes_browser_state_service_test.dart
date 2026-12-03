@@ -6,6 +6,7 @@ import 'package:frontend/modules/notes/application/folder/note_folder_read_model
 import 'package:frontend/modules/notes/application/folder/note_folder_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
+import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 import 'package:frontend/modules/notes/application/notes_browser/notes_browser_state_service.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -16,9 +17,12 @@ class MockNoteFolderReadService extends Mock implements NoteFolderReadService {}
 
 class MockNoteReadService extends Mock implements NoteReadService {}
 
+class MockNoteWriteService extends Mock implements NoteWriteService {}
+
 void main() {
   late MockNoteFolderReadService folderReadService;
   late MockNoteReadService noteReadService;
+  late MockNoteWriteService noteWriteService;
 
   final notesFolder = NoteFolderReadModelMother.random(id: 'f1', name: 'Notes');
   final recipesFolder = NoteFolderReadModelMother.random(
@@ -29,6 +33,7 @@ void main() {
   setUp(() {
     folderReadService = MockNoteFolderReadService();
     noteReadService = MockNoteReadService();
+    noteWriteService = MockNoteWriteService();
   });
 
   NotesBrowserLoaded lastLoaded(NotesBrowserStateService service) =>
@@ -45,6 +50,7 @@ void main() {
       final service = NotesBrowserStateService(
         folderReadService,
         noteReadService,
+        noteWriteService,
       );
 
       expect(service.state, isA<NotesBrowserLoading>());
@@ -60,7 +66,11 @@ void main() {
           (_) => Stream.value(NoteReadModelMother.list(3, folderId: 'f1')),
         );
       },
-      build: () => NotesBrowserStateService(folderReadService, noteReadService),
+      build: () => NotesBrowserStateService(
+        folderReadService,
+        noteReadService,
+        noteWriteService,
+      ),
       expect: () => [
         isA<NotesBrowserLoaded>()
             .having((s) => s.selectedFolderId, 'selected', 'f1')
@@ -85,6 +95,7 @@ void main() {
       build: () => NotesBrowserStateService(
         folderReadService,
         noteReadService,
+        noteWriteService,
         initialFolderId: 'f2',
       ),
       verify: (service) => expect(lastLoaded(service).selectedFolderId, 'f2'),
@@ -103,6 +114,7 @@ void main() {
       build: () => NotesBrowserStateService(
         folderReadService,
         noteReadService,
+        noteWriteService,
         initialFolderId: 'deleted',
       ),
       verify: (service) => expect(lastLoaded(service).selectedFolderId, 'f1'),
@@ -121,7 +133,11 @@ void main() {
           (_) => Stream.value(NoteReadModelMother.list(4, folderId: 'f2')),
         );
       },
-      build: () => NotesBrowserStateService(folderReadService, noteReadService),
+      build: () => NotesBrowserStateService(
+        folderReadService,
+        noteReadService,
+        noteWriteService,
+      ),
       act: (service) async {
         await Future<void>.delayed(Duration.zero);
         service.selectFolder('f2');
@@ -149,7 +165,11 @@ void main() {
           ]),
         );
       },
-      build: () => NotesBrowserStateService(folderReadService, noteReadService),
+      build: () => NotesBrowserStateService(
+        folderReadService,
+        noteReadService,
+        noteWriteService,
+      ),
       verify: (service) => expect(lastLoaded(service).notes.map((n) => n.id), [
         'b',
         'd',
@@ -163,7 +183,11 @@ void main() {
       setUp: () => when(
         () => folderReadService.watchFolders(),
       ).thenAnswer((_) => Stream.value(const <NoteFolderReadModel>[])),
-      build: () => NotesBrowserStateService(folderReadService, noteReadService),
+      build: () => NotesBrowserStateService(
+        folderReadService,
+        noteReadService,
+        noteWriteService,
+      ),
       expect: () => [
         isA<NotesBrowserLoaded>()
             .having((s) => s.selectedFolderId, 'selected', isNull)
@@ -187,7 +211,11 @@ void main() {
           (_) async => NoteReadModelMother.random(id: 'n2', folderId: 'f2'),
         );
       },
-      build: () => NotesBrowserStateService(folderReadService, noteReadService),
+      build: () => NotesBrowserStateService(
+        folderReadService,
+        noteReadService,
+        noteWriteService,
+      ),
       act: (service) async {
         await Future<void>.delayed(Duration.zero);
         await service.showNote('n2');
@@ -209,7 +237,11 @@ void main() {
           return NoteReadModelMother.random(id: 'n2', folderId: 'f2');
         });
       },
-      build: () => NotesBrowserStateService(folderReadService, noteReadService),
+      build: () => NotesBrowserStateService(
+        folderReadService,
+        noteReadService,
+        noteWriteService,
+      ),
       act: (service) async {
         await Future<void>.delayed(Duration.zero);
         final pending = service.showNote('n2');
@@ -232,7 +264,11 @@ void main() {
           () => noteReadService.getById(id: 'gone'),
         ).thenAnswer((_) async => throw StateError('not found'));
       },
-      build: () => NotesBrowserStateService(folderReadService, noteReadService),
+      build: () => NotesBrowserStateService(
+        folderReadService,
+        noteReadService,
+        noteWriteService,
+      ),
       act: (service) async {
         await Future<void>.delayed(Duration.zero);
         await service.showNote('gone');
@@ -245,8 +281,43 @@ void main() {
       setUp: () => when(
         () => folderReadService.watchFolders(),
       ).thenAnswer((_) => Stream.error(Exception('permission-denied'))),
-      build: () => NotesBrowserStateService(folderReadService, noteReadService),
+      build: () => NotesBrowserStateService(
+        folderReadService,
+        noteReadService,
+        noteWriteService,
+      ),
       expect: () => [isA<NotesBrowserError>()],
+    );
+
+    test(
+      'togglePinned pins an unpinned note and unpins a pinned one',
+      () async {
+        when(
+          () => folderReadService.watchFolders(),
+        ).thenAnswer((_) => const Stream.empty());
+        when(
+          () => noteWriteService.update(
+            id: any(named: 'id'),
+            pinned: any(named: 'pinned'),
+          ),
+        ).thenAnswer((_) async {});
+        final service = NotesBrowserStateService(
+          folderReadService,
+          noteReadService,
+          noteWriteService,
+        );
+        addTearDown(service.close);
+
+        await service.togglePinned(
+          NoteReadModelMother.random(id: 'a', pinned: false),
+        );
+        await service.togglePinned(
+          NoteReadModelMother.random(id: 'b', pinned: true),
+        );
+
+        verify(() => noteWriteService.update(id: 'a', pinned: true)).called(1);
+        verify(() => noteWriteService.update(id: 'b', pinned: false)).called(1);
+      },
     );
   });
 }

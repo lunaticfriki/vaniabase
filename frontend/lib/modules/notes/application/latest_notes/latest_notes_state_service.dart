@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
+import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 
 const latestNotesCount = 5;
 
@@ -27,7 +28,7 @@ class LatestNotesError extends LatestNotesState {
 }
 
 class LatestNotesStateService extends Cubit<LatestNotesState> {
-  LatestNotesStateService(this._readService)
+  LatestNotesStateService(this._readService, this._writeService)
     : super(const LatestNotesLoading()) {
     _subscription = _readService
         .watchAll(limit: latestNotesCount)
@@ -39,6 +40,12 @@ class LatestNotesStateService extends Cubit<LatestNotesState> {
   }
 
   final NoteReadService _readService;
+  final NoteWriteService _writeService;
+
+  /// The watched list re-emits on its own. Throws when the write fails, for
+  /// the page to report.
+  Future<void> togglePinned(NoteReadModel note) =>
+      _writeService.update(id: note.id, pinned: !note.pinned);
   late final StreamSubscription<List<NoteReadModel>> _subscription;
 
   @override

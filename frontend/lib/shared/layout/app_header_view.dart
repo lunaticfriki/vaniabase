@@ -9,8 +9,14 @@ import 'package:pixelarticons/pixel.dart';
 const navWideBreakpoint = 640.0;
 const databaseSectionLabel = 'Database';
 
+/// How far a module's links sit inside it in the narrow menu: the width of
+/// a row's icon plus its gap, so the links' icons line up under the
+/// module's name.
+const navSubItemIndent = 32.0;
+
 Future<void> _showResponsiveMenu(
   BuildContext context, {
+  required _NavItem database,
   required List<_NavItem> databaseItems,
   required List<_NavItem> moduleItems,
   required String? greetingName,
@@ -38,13 +44,14 @@ Future<void> _showResponsiveMenu(
         ),
         const PopupMenuDivider(),
       ],
-      PopupMenuItem<VoidCallback>(
-        enabled: false,
-        child: _SectionLabel(databaseSectionLabel),
-      ),
-      for (final item in databaseItems) _navMenuItem(item),
+      // Modules are top-level rows, all aligned; Database opens its home
+      // (the complete collection), like Notes, and its pages are listed
+      // indented underneath.
+      _moduleMenuItem(database),
+      for (final item in databaseItems)
+        _navMenuItem(item, indent: navSubItemIndent),
       const PopupMenuDivider(),
-      for (final item in moduleItems) _navMenuItem(item),
+      for (final item in moduleItems) _moduleMenuItem(item),
       const PopupMenuDivider(),
       for (final mode in ThemeMode.values)
         PopupMenuItem<VoidCallback>(
@@ -98,36 +105,51 @@ Future<void> _showResponsiveMenu(
   onTap?.call();
 }
 
-PopupMenuItem<VoidCallback> _navMenuItem(_NavItem item) {
+PopupMenuItem<VoidCallback> _navMenuItem(_NavItem item, {double indent = 0}) {
   return PopupMenuItem<VoidCallback>(
     value: item.onTap,
-    child: Row(
-      children: [
-        Icon(item.icon, size: 20),
-        const SizedBox(width: 12),
-        Flexible(child: Text(item.label, overflow: TextOverflow.ellipsis)),
-      ],
+    child: Padding(
+      padding: EdgeInsets.only(left: indent),
+      child: Row(
+        children: [
+          Icon(item.icon, size: 20),
+          const SizedBox(width: 12),
+          Flexible(child: Text(item.label, overflow: TextOverflow.ellipsis)),
+        ],
+      ),
     ),
   );
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.label);
+/// A module's row in the narrow menu (Database, Notes, ...): tappable,
+/// opening the module's home, and styled as a heading.
+PopupMenuItem<VoidCallback> _moduleMenuItem(_NavItem item) {
+  return PopupMenuItem<VoidCallback>(
+    value: item.onTap,
+    child: _ModuleLabel(item),
+  );
+}
 
-  final String label;
+class _ModuleLabel extends StatelessWidget {
+  const _ModuleLabel(this.item);
+
+  final _NavItem item;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Row(
       children: [
-        Icon(Pixel.server, size: 20, color: theme.colorScheme.primary),
+        Icon(item.icon, size: 20, color: theme.colorScheme.primary),
         const SizedBox(width: 12),
-        Text(
-          label,
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: theme.colorScheme.primary,
-            fontWeight: FontWeight.bold,
+        Flexible(
+          child: Text(
+            item.label,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
       ],
@@ -348,6 +370,11 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
       ),
       _NavItem(label: 'Import', icon: Pixel.upload, onTap: onNavigateImport),
     ];
+    final database = _NavItem(
+      label: databaseSectionLabel,
+      icon: Pixel.server,
+      onTap: onNavigateItems,
+    );
     final moduleItems = [
       _NavItem(label: 'Notes', icon: Pixel.notes, onTap: onNavigateNotes),
     ];
@@ -447,6 +474,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
                     tooltip: 'Menu',
                     onPressed: () => _showResponsiveMenu(
                       context,
+                      database: database,
                       databaseItems: databaseItems,
                       moduleItems: moduleItems,
                       greetingName: greetingName,

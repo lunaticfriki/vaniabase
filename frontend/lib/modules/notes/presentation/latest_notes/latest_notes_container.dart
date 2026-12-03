@@ -4,7 +4,9 @@ import 'package:frontend/composition_root.dart';
 import 'package:frontend/modules/notes/application/latest_notes/latest_notes_state_service.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
+import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 import 'package:frontend/modules/notes/presentation/latest_notes/latest_notes_view.dart';
+import 'package:frontend/modules/notes/presentation/toggle_note_pin_util.dart';
 import 'package:go_router/go_router.dart';
 
 /// Self-contained "Latest notes" section, embedded in the home page.
@@ -21,7 +23,10 @@ class _LatestNotesContainerState extends State<LatestNotesContainer> {
   @override
   void initState() {
     super.initState();
-    _stateService = LatestNotesStateService(getIt<NoteReadService>());
+    _stateService = LatestNotesStateService(
+      getIt<NoteReadService>(),
+      getIt<NoteWriteService>(),
+    );
   }
 
   @override
@@ -52,6 +57,10 @@ class _LatestNotesContainerState extends State<LatestNotesContainer> {
             notes: notes,
             onNoteTap: onNoteTap,
             onSeeAll: onSeeAll,
+            onTogglePin: (note) => toggleNotePinUtil(
+              context,
+              () => _stateService.togglePinned(note),
+            ),
           ),
         },
       ),

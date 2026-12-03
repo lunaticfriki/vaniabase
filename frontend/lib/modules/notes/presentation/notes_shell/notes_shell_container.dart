@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/composition_root.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
+import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 import 'package:frontend/modules/notes/application/notes_browser/notes_browser_state_service.dart';
 import 'package:frontend/modules/notes/presentation/note_folder_dialog/note_folder_dialog_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_view.dart';
@@ -50,6 +51,7 @@ class _NotesShellContainerState extends State<NotesShellContainer> {
     _stateService = NotesBrowserStateService(
       getIt<NoteFolderReadService>(),
       getIt<NoteReadService>(),
+      getIt<NoteWriteService>(),
       initialFolderId: widget.folderId,
     );
     final noteId = widget.noteId;

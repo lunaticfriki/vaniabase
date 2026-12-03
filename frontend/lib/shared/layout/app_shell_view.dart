@@ -11,9 +11,11 @@ const _addItemFabHiddenRoutes = {
   '/items/:id/edit',
   '/items/new',
   '/items/import',
-  '/notes',
-  '/notes/:id',
 };
+
+/// Notes pages have their own floating button (new note), or none.
+bool _isNotesRoute(String? path) =>
+    path == '/notes' || (path?.startsWith('/notes/') ?? false);
 
 class AppShellView extends StatelessWidget {
   const AppShellView({required this.state, required this.child, super.key});
@@ -52,7 +54,9 @@ class AppShellView extends StatelessWidget {
               },
             ),
       body: child,
-      floatingActionButton: _addItemFabHiddenRoutes.contains(state.fullPath)
+      floatingActionButton:
+          _addItemFabHiddenRoutes.contains(state.fullPath) ||
+              _isNotesRoute(state.fullPath)
           ? null
           : FloatingActionButton(
               onPressed: () => context.go('/items/new'),

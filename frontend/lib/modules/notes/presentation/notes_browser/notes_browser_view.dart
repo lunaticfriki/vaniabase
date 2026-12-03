@@ -17,6 +17,7 @@ class NotesBrowserView extends StatelessWidget {
     required this.notesLoading,
     required this.onFolderSelected,
     required this.onNoteTap,
+    required this.onTogglePin,
     required this.onNewNote,
     required this.onNewFolder,
     required this.onRenameFolder,
@@ -30,6 +31,7 @@ class NotesBrowserView extends StatelessWidget {
   final bool notesLoading;
   final ValueChanged<String> onFolderSelected;
   final void Function(NoteReadModel note) onNoteTap;
+  final void Function(NoteReadModel note) onTogglePin;
 
   /// New note in the selected folder.
   final VoidCallback onNewNote;
@@ -61,7 +63,7 @@ class NotesBrowserView extends StatelessWidget {
       notes: notes,
       loading: notesLoading,
       onNoteTap: onNoteTap,
-      onNewNote: selectedFolder == null ? null : onNewNote,
+      onTogglePin: onTogglePin,
       onRenameFolder: selectedFolder == null
           ? null
           : () => onRenameFolder(selectedFolder),
@@ -71,19 +73,34 @@ class NotesBrowserView extends StatelessWidget {
     );
     // On wide screens the folder sidebar is drawn by NotesShellContainer,
     // so it stays on screen when a note is opened.
-    if (isNotesWideLayout(context)) return notesPane;
+    final body = isNotesWideLayout(context)
+        ? notesPane
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _FolderChips(
+                folders: folders,
+                selectedFolderId: selectedFolderId,
+                onFolderSelected: onFolderSelected,
+                onNewFolder: onNewFolder,
+              ),
+              Expanded(child: notesPane),
+            ],
+          );
+    if (selectedFolder == null) return body;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _FolderChips(
-          folders: folders,
-          selectedFolderId: selectedFolderId,
-          onFolderSelected: onFolderSelected,
-          onNewFolder: onNewFolder,
-        ),
-        Expanded(child: notesPane),
-      ],
+    // Floating "new note" button, in the same place as the catalog's
+    // add-item one (which AppShellView hides on notes routes). A nested
+    // Scaffold, transparent, just to place it.
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: body,
+      floatingActionButton: FloatingActionButton(
+        key: const ValueKey('new-note'),
+        onPressed: onNewNote,
+        tooltip: 'New note',
+        child: const Icon(Pixel.fileplus),
+      ),
     );
   }
 
@@ -120,6 +137,8 @@ class _FolderChips extends StatelessWidget {
               key: ValueKey('folder-${folder.id}'),
               avatar: const Icon(Pixel.folder, size: 18),
               label: Text(folder.name),
+              // Selection shows as the chip's background only.
+              showCheckmark: false,
               selected: folder.id == selectedFolderId,
               onSelected: (_) => onFolderSelected(folder.id),
             ),
@@ -143,7 +162,7 @@ class _NotesPane extends StatelessWidget {
     required this.notes,
     required this.loading,
     required this.onNoteTap,
-    required this.onNewNote,
+    required this.onTogglePin,
     required this.onRenameFolder,
     required this.onDeleteFolder,
   });
@@ -152,7 +171,7 @@ class _NotesPane extends StatelessWidget {
   final List<NoteReadModel> notes;
   final bool loading;
   final void Function(NoteReadModel note) onNoteTap;
-  final VoidCallback? onNewNote;
+  final void Function(NoteReadModel note) onTogglePin;
   final VoidCallback? onRenameFolder;
   final VoidCallback? onDeleteFolder;
 
@@ -160,7 +179,8 @@ class _NotesPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      // Bottom room for the floating "new note" button.
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
         Row(
           children: [
@@ -185,14 +205,6 @@ class _NotesPane extends StatelessWidget {
                 onPressed: onDeleteFolder,
                 icon: const Icon(Pixel.trash, size: 20),
                 tooltip: 'Delete folder',
-              ),
-            const Spacer(),
-            if (onNewNote != null)
-              FilledButton.icon(
-                key: const ValueKey('new-note'),
-                onPressed: onNewNote,
-                icon: const Icon(Pixel.plus),
-                label: const Text('New note'),
               ),
           ],
         ),
@@ -222,6 +234,7 @@ class _NotesPane extends StatelessWidget {
               key: ValueKey(note.id),
               note: note,
               onTap: () => onNoteTap(note),
+              onTogglePin: () => onTogglePin(note),
             ),
       ],
     );

@@ -50,6 +50,17 @@ void main() {
               path: '/items/:id',
               builder: (context, state) => const SizedBox(),
             ),
+            for (final path in [
+              '/notes',
+              '/notes/new',
+              '/notes/:id',
+              '/notes/:id/edit',
+              '/notes/folders/:folderId/delete',
+            ])
+              GoRoute(
+                path: path,
+                builder: (context, state) => const SizedBox(),
+              ),
           ],
         ),
       ],
@@ -95,4 +106,21 @@ void main() {
     // The add-item form is itself one of the hidden routes.
     expect(find.byType(FloatingActionButton), findsNothing);
   });
+
+  for (final location in [
+    '/notes',
+    '/notes/new',
+    '/notes/n1',
+    '/notes/n1/edit',
+    '/notes/folders/f1/delete',
+  ]) {
+    testWidgets('hides the add-item FAB on $location (notes has its own)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildApp(location));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FloatingActionButton), findsNothing);
+    });
+  }
 }
