@@ -8,6 +8,8 @@ class NoteReadModelMother {
     String title = 'Shopping list',
     String body = 'Milk, eggs, coffee',
     bool pinned = false,
+    bool locked = false,
+    double position = 0,
     DateTime? updatedAt,
   }) {
     final now = DateTime.now();
@@ -18,6 +20,8 @@ class NoteReadModelMother {
       title: title,
       body: body,
       pinned: pinned,
+      locked: locked,
+      position: position,
       createdAt: now,
       updatedAt: updatedAt ?? now,
     );

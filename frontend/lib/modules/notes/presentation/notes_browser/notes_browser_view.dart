@@ -18,6 +18,7 @@ class NotesBrowserView extends StatelessWidget {
     required this.onFolderSelected,
     required this.onNoteTap,
     required this.onTogglePin,
+    required this.onReorder,
     required this.onNewNote,
     required this.onNewFolder,
     required this.onRenameFolder,
@@ -32,6 +33,10 @@ class NotesBrowserView extends StatelessWidget {
   final ValueChanged<String> onFolderSelected;
   final void Function(NoteReadModel note) onNoteTap;
   final void Function(NoteReadModel note) onTogglePin;
+
+  /// A note dragged from [oldIndex] to [newIndex], the latter counted after
+  /// the note is taken out of the list.
+  final void Function(int oldIndex, int newIndex) onReorder;
 
   /// New note in the selected folder.
   final VoidCallback onNewNote;
@@ -64,6 +69,7 @@ class NotesBrowserView extends StatelessWidget {
       loading: notesLoading,
       onNoteTap: onNoteTap,
       onTogglePin: onTogglePin,
+      onReorder: onReorder,
       onRenameFolder: selectedFolder == null
           ? null
           : () => onRenameFolder(selectedFolder),
@@ -163,6 +169,7 @@ class _NotesPane extends StatelessWidget {
     required this.loading,
     required this.onNoteTap,
     required this.onTogglePin,
+    required this.onReorder,
     required this.onRenameFolder,
     required this.onDeleteFolder,
   });
@@ -172,15 +179,75 @@ class _NotesPane extends StatelessWidget {
   final bool loading;
   final void Function(NoteReadModel note) onNoteTap;
   final void Function(NoteReadModel note) onTogglePin;
+  final void Function(int oldIndex, int newIndex) onReorder;
   final VoidCallback? onRenameFolder;
   final VoidCallback? onDeleteFolder;
 
+  // Bottom room for the floating "new note" button.
+  static const _padding = EdgeInsets.fromLTRB(16, 16, 16, 96);
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ListView(
-      // Bottom room for the floating "new note" button.
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+    final header = _header(Theme.of(context));
+    if (loading || notes.isEmpty) {
+      return ListView(
+        padding: _padding,
+        children: [
+          header,
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(
+              child: loading
+                  ? const CircularProgressIndicator()
+                  : const Text('No notes in this folder.'),
+            ),
+          ),
+        ],
+      );
+    }
+    // Notes are in the order the user left them: drag the handle (or long
+    // press a note) to move it.
+    return ReorderableListView.builder(
+      padding: _padding,
+      header: header,
+      buildDefaultDragHandles: false,
+      itemCount: notes.length,
+      onReorderItem: onReorder,
+      itemBuilder: (context, index) {
+        final note = notes[index];
+        return ReorderableDelayedDragStartListener(
+          key: ValueKey(note.id),
+          index: index,
+          child: NoteTileView(
+            note: note,
+            onTap: () => onNoteTap(note),
+            onTogglePin: () => onTogglePin(note),
+            leading: ReorderableDragStartListener(
+              key: ValueKey('drag-${note.id}'),
+              index: index,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.grab,
+                child: Tooltip(
+                  message: 'Drag to reorder',
+                  child: Icon(
+                    Pixel.draganddrop,
+                    size: 18,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _header(ThemeData theme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
@@ -218,24 +285,6 @@ class _NotesPane extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        if (loading)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else if (notes.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: Text('No notes in this folder.')),
-          )
-        else
-          for (final note in notes)
-            NoteTileView(
-              key: ValueKey(note.id),
-              note: note,
-              onTap: () => onNoteTap(note),
-              onTogglePin: () => onTogglePin(note),
-            ),
       ],
     );
   }

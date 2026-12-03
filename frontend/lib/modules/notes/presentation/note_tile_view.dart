@@ -8,6 +8,7 @@ class NoteTileView extends StatelessWidget {
     required this.note,
     required this.onTap,
     this.onTogglePin,
+    this.leading,
     super.key,
   });
 
@@ -17,6 +18,9 @@ class NoteTileView extends StatelessWidget {
   /// When given, the pin is a button (pin/unpin) shown on every note;
   /// otherwise it's only an indicator on pinned notes.
   final VoidCallback? onTogglePin;
+
+  /// Before the title, e.g. a drag handle.
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +34,10 @@ class NoteTileView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
+              if (leading case final leading?) ...[
+                leading,
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

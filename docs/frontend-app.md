@@ -40,8 +40,8 @@ screen on-screen.
 | `/notes` | Notes browser: folders, and the notes of the selected one (`?folder=<id>` preselects) | yes |
 | `/notes/pinned` | Pinned notes from every folder | yes |
 | `/notes/new` | Write a note (`?folder=<id>` preselects its folder) | yes |
-| `/notes/:id` | Note detail | yes |
-| `/notes/:id/edit` | Edit, move, pin or delete a note | yes |
+| `/notes/:id` | A note, open for editing: write, move, pin, lock or delete it | yes |
+| `/notes/:id/edit` | Redirects to `/notes/:id` (kept for older links) | yes |
 | `/notes/folders/:folderId/delete` | Delete a folder, choosing which of its notes to move elsewhere first | yes |
 
 All of the above except `/login` and `/signup` share a persistent shell
@@ -146,17 +146,17 @@ folder write methods are named `createFolder`/`renameFolder` so they
 don't clash with the note ones on that single class.
 
 Every notes route (`/notes`, `/notes/pinned`, `/notes/new`, `/notes/:id`,
-`/notes/:id/edit`, `/notes/folders/:folderId/delete`) sits inside a nested `ShellRoute` whose layout is
+`/notes/folders/:folderId/delete`) sits inside a nested `ShellRoute` whose layout is
 `NotesShellContainer`
 (`modules/notes/presentation/notes_shell/notes_shell_container.dart`). It
 owns a single `NotesBrowserStateService` for all of them. That service
 watches the user's folders (sorted by name client-side, so no composite
 index is needed), selects the requested folder (`?folder=`) or the first
-one, and watches that folder's notes, pinned first and then most
-recently updated. On `/notes/:id` and `/notes/:id/edit`, `showNote` looks
-up the note and selects its folder. It runs again whenever the path
-changes, not only the note id, so after a note is moved to another folder
-and saved, going back to `/notes/:id` selects its new folder.
+one, and watches that folder's notes in the user's own order (see
+"Ordering notes" below). On `/notes/:id`, `showNote` looks up the note and
+selects its folder. It runs again whenever the path changes, not only the
+note id. When a note is saved into another folder, the note page itself
+calls `selectFolder` so the sidebar follows it.
 `/notes/pinned` and `/notes/new` are declared before `/notes/:id` so
 "pinned" and "new" aren't read as note ids.
 
@@ -177,7 +177,7 @@ since the page spans them all.
   right pane changes: the folder's notes on `/notes`, the note on
   `/notes/:id`. Both fill that pane, left-aligned with the same 16px
   padding, so an open note sits right next to the sidebar, exactly where
-  the notes list was (`NoteDetailView` has no centred max-width column).
+  the notes list was (`NoteFormView` has no centred max-width column).
   Clicking a folder goes to `/notes?folder=<id>`.
 - **Narrow screens**: no sidebar. `/notes` shows folder chips above the
   notes, and an open note is full screen. The selected chip is shown by
@@ -208,7 +208,9 @@ console (missing `body`/`pinned`, or dates stored as strings).
   faded when not ("Pin"/"Unpin" tooltips). It calls `togglePinned` on
   `NotesBrowserStateService` or `LatestNotesStateService`, which writes
   `pinned` through `NoteWriteService.update`. The lists re-render on their
-  own from the snapshot listeners, with pinned notes on top in a folder. A
+  own from the snapshot listeners. Pinning doesn't move a note within its
+  folder (that order is the user's), the pinned ones are gathered on
+  `/notes/pinned` instead. A
   failed write shows a snack bar (`toggleNotePinUtil`). Like every note
   write, pinning bumps `updated_at` (the domain's `Note.pin`/`unpin` do
   too), so a newly pinned or unpinned note also moves to the top of
@@ -251,17 +253,57 @@ console (missing `body`/`pinned`, or dates stored as strings).
     of at most 450, under Firestore's 500-write limit.
 - **Notes**: the floating "New note" button (bottom-right, like the
   catalog's "Add item", shown when a folder is selected) opens
-  `/notes/new?folder=<selected>`. The note page's pencil opens
-  `/notes/:id/edit`. `NotesBrowserView` places that button with a nested,
-  transparent `Scaffold`, and its list keeps 96px of bottom padding so
-  the button never covers the last note. Both pages use `NoteFormView`: a
-  folder dropdown (to move the note), title, body, a pin toggle, and on edit a Delete button with
-  a confirmation dialog. `AddNoteStateService` and `EditNoteStateService`
-  validate with `validateNoteInputUtil`, which applies the domain's
-  `NoteTitle` (required, 1-200 characters) and `NoteBody` (optional, up
-  to 100000) and trims both. Saving goes to the note. Deleting goes to
-  the folder it was in. The form pages don't watch folders themselves:
-  they read the list from the shell's `NotesBrowserStateService`.
+  `/notes/new?folder=<selected>`. `NotesBrowserView` places that button
+  with a nested, transparent `Scaffold`, and its list keeps 96px of bottom
+  padding so the button never covers the last note. Creating a note goes
+  to it.
+- **A note is always open for editing**, like Apple Notes: `/notes/:id`
+  is `EditNoteContainer` (backed by `EditNoteStateService`), there's no
+  separate read-only page or edit button. Both it and `/notes/new` use
+  `NoteFormView`:
+  - A **toolbar fixed at the top** (back, pin, lock, delete, Save) with
+    the fields (folder dropdown, title, body) scrolling under it, so a long
+    note never pushes Save off screen. Ctrl+S / Cmd+S saves too.
+  - **Save** stays on the page and shows a "Note saved" snack bar
+    (`EditNoteReady.justSaved`). It's disabled until something changed
+    since the last save (`NoteFormView` compares against `initial`, which
+    the page updates after each save, taking the trimmed text unless more
+    was typed meanwhile). Going back with unsaved changes asks
+    "Discard changes?".
+  - **Pin** is saved right away on an existing note (`onTogglePin`,
+    writing only `pinned`); on a new note it's part of the form.
+  - **Lock** (existing notes only) makes the note read-only: fields become
+    `readOnly` (text can still be selected and copied), Save disappears,
+    Delete is disabled, and a "Locked: unlock to edit" line shows under
+    the toolbar. Locking also saves whatever was typed (one write with
+    `locked: true`), so nothing unsaved hides behind a read-only note.
+    Unlocking writes only `locked: false`. `EditNoteStateService` refuses
+    to save or delete a locked note on its own as well, mirroring the
+    domain's `NoteLockedError`.
+  - **Delete** (trash icon) asks for confirmation, then goes to the folder
+    the note was in.
+  - `AddNoteStateService` and `EditNoteStateService` validate with
+    `validateNoteInputUtil`, which applies the domain's `NoteTitle`
+    (required, 1-200 characters) and `NoteBody` (optional, up to 100000)
+    and trims both. The form pages don't watch folders themselves: they
+    read the list from the shell's `NotesBrowserStateService`.
+- **Ordering notes**: within a folder, notes are in whatever order the
+  user leaves them. `/notes` is a `ReorderableListView`: drag a note by
+  its handle (the grip icon at the start of each row), or long-press it
+  anywhere, and drop it. Each note stores a `position` (lower first),
+  sorted client-side in `NotesBrowserStateService`, so the existing
+  `updated_at` index still serves the query. `reorder(oldIndex,
+  newIndex)` shows the new order immediately and writes only the moved
+  note's position, halfway between its new neighbours (or one step past
+  the first/last one), through `NoteWriteService.reorder`, without
+  bumping `updated_at`. Only if halving no longer gives a distinct number
+  does it renumber the whole folder 0, 1, 2… in one batch. A failed write
+  shows "Couldn't save the new order" and the snapshot puts the notes
+  back. New notes, and notes moved into a folder (from the note page or
+  when deleting a folder), get `Note.topPositionFor(now)`, so they land
+  on top. Notes written before ordering existed have no `position`; the
+  mapper reads them as `topPositionFor(created_at)`, i.e. newest first,
+  until they're first dragged.
 - **Ids and dates**: new documents get Firestore auto ids (not the
   domain's UUIDs), like catalog items. `created_at`/`updated_at` are
   `FieldValue.serverTimestamp()`. Until the server confirms a local
@@ -269,8 +311,9 @@ console (missing `body`/`pinned`, or dates stored as strings).
   dates as "now" (only when the document has pending writes). Otherwise
   a new note would briefly read "1 Jan 1970".
 - **Live updates**: lists and the sidebar update on their own through the
-  existing snapshot listeners. The note page is loaded once, which is
-  fine because saving always navigates to a fresh `/notes/:id` page.
+  existing snapshot listeners. The note page is loaded once and then
+  keeps its own copy, updated from each successful write, so it never
+  overwrites what's being typed with a snapshot.
 - `NoteFormView` and `NoteFolderSidebarView` each wrap their content in
   their own transparent `Material`, so field highlights and ink don't
   land on the app shell's `Material` (see above).
@@ -584,7 +627,7 @@ redirect decision, rather than flashing `/login` first.
   (list/two-columns/grid — instantiated once per page rather than as a
   single app-wide singleton, so each list page keeps its own choice).
   The notes module adds `NotesBrowserStateService`,
-  `NoteDetailStateService`, `LatestNotesStateService`,
+  `PinnedNotesStateService`, `LatestNotesStateService`,
   `AddNoteStateService`, `EditNoteStateService`,
   `NoteFolderFormStateService` and `DeleteNoteFolderStateService`. Each is
   implemented as a `Cubit<State>` (the sealed state classes live

@@ -1,5 +1,6 @@
 import 'package:core/modules/identity/domain/value_objects/user_id.dart';
 import 'package:core/modules/notes/domain/entities/note.dart';
+import 'package:core/modules/notes/domain/errors/note_locked_error.dart';
 import 'package:core/modules/notes/domain/value_objects/note_body.dart';
 import 'package:core/modules/notes/domain/value_objects/note_folder_id.dart';
 import 'package:core/modules/notes/domain/value_objects/note_id.dart';
@@ -10,7 +11,11 @@ import 'package:test/test.dart';
 import '../../../identity/domain/entities/user_mother.dart';
 import 'note_mother.dart';
 
-Note _persistedNote({NoteFolderId? folderId, bool pinned = false}) {
+Note _persistedNote({
+  NoteFolderId? folderId,
+  bool pinned = false,
+  bool locked = false,
+}) {
   final at = Timestamp.at(DateTime(2026, 1, 1));
   return Note.fromPersistence(
     id: NoteId.generate(),
@@ -19,6 +24,8 @@ Note _persistedNote({NoteFolderId? folderId, bool pinned = false}) {
     title: NoteTitle.create('Shopping list'),
     body: NoteBody.create('Milk'),
     pinned: pinned,
+    locked: locked,
+    position: 5,
     createdAt: at,
     updatedAt: at,
   );
@@ -42,6 +49,8 @@ void main() {
       expect(note.title, NoteTitle.create('Ideas'));
       expect(note.body, NoteBody.create('Build a notes module'));
       expect(note.pinned, isFalse);
+      expect(note.locked, isFalse);
+      expect(note.position, Note.topPositionFor(note.createdAt));
       expect(note.id, isNot(equals(NoteId.empty())));
       expect(note.createdAt, note.updatedAt);
     });
@@ -79,6 +88,65 @@ void main() {
       expect(note.folderId, target);
       expect(note.isInFolder(target), isTrue);
       expect(note.updatedAt.isAfter(note.createdAt), isTrue);
+    });
+
+    test('moveTo puts the note on top of its new folder', () {
+      final note = _persistedNote();
+
+      note.moveTo(NoteFolderId.generate());
+
+      expect(note.position, Note.topPositionFor(note.updatedAt));
+      expect(note.position, lessThan(5));
+    });
+
+    test('a newer note is placed above an older one', () {
+      final older = Note.topPositionFor(Timestamp.at(DateTime(2026, 1, 1)));
+      final newer = Note.topPositionFor(Timestamp.at(DateTime(2026, 1, 2)));
+
+      expect(newer, lessThan(older));
+    });
+
+    test('reposition changes the order without bumping updatedAt', () {
+      final note = _persistedNote();
+      final before = note.updatedAt;
+
+      note.reposition(1.5);
+
+      expect(note.position, 1.5);
+      expect(note.updatedAt, before);
+    });
+
+    test('lock and unlock toggle the flag and bump updatedAt', () {
+      final note = _persistedNote();
+
+      note.lock();
+      expect(note.locked, isTrue);
+      expect(note.updatedAt.isAfter(note.createdAt), isTrue);
+
+      note.unlock();
+      expect(note.locked, isFalse);
+    });
+
+    test('a locked note cannot be edited', () {
+      final note = _persistedNote(locked: true);
+
+      expect(
+        () => note.update(title: NoteTitle.create('Groceries')),
+        throwsA(isA<NoteLockedError>()),
+      );
+      expect(note.title, NoteTitle.create('Shopping list'));
+    });
+
+    test('a locked note can still be pinned and moved', () {
+      final note = _persistedNote(locked: true);
+      final target = NoteFolderId.generate();
+
+      note
+        ..pin()
+        ..moveTo(target);
+
+      expect(note.pinned, isTrue);
+      expect(note.folderId, target);
     });
 
     test('moveTo the current folder is a no-op', () {

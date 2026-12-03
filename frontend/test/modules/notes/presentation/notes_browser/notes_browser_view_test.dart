@@ -23,6 +23,8 @@ void main() {
     void Function(NoteFolderReadModel folder)? onRenameFolder,
     void Function(NoteFolderReadModel folder)? onDeleteFolder,
     void Function(NoteReadModel note)? onTogglePin,
+    void Function(int oldIndex, int newIndex)? onReorder,
+    List<NoteReadModel>? notes,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -33,17 +35,20 @@ void main() {
           body: NotesBrowserView(
             folders: withFolders ?? folders,
             selectedFolderId: 'f1',
-            notes: [
-              NoteReadModelMother.random(
-                id: 'n1',
-                folderId: 'f1',
-                title: 'test title',
-              ),
-            ],
+            notes:
+                notes ??
+                [
+                  NoteReadModelMother.random(
+                    id: 'n1',
+                    folderId: 'f1',
+                    title: 'test title',
+                  ),
+                ],
             notesLoading: false,
             onFolderSelected: (_) {},
             onNoteTap: (_) {},
             onTogglePin: onTogglePin ?? (_) {},
+            onReorder: onReorder ?? (_, _) {},
             onNewNote: onNewNote ?? () {},
             onNewFolder: onNewFolder ?? () {},
             onRenameFolder: onRenameFolder ?? (_) {},
@@ -179,6 +184,33 @@ void main() {
       final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip));
       expect(chips.every((chip) => chip.showCheckmark == false), isTrue);
       expect(chips.where((chip) => chip.selected), hasLength(1));
+    });
+
+    testWidgets('dragging a note by its handle reorders it', (tester) async {
+      final moves = <(int, int)>[];
+      await pumpAt(
+        tester,
+        const Size(1200, 800),
+        notes: [
+          for (final id in ['a', 'b', 'c'])
+            NoteReadModelMother.random(id: id, folderId: 'f1', title: id),
+        ],
+        onReorder: (from, to) => moves.add((from, to)),
+      );
+
+      final handle = find.byKey(const ValueKey('drag-a'));
+      final tileHeight = tester.getSize(find.byType(NoteTileView).first).height;
+      final gesture = await tester.startGesture(tester.getCenter(handle));
+      await tester.pump();
+      // Down by just over one note, in small steps like a real drag.
+      for (var moved = 0.0; moved < tileHeight + 12; moved += 6) {
+        await gesture.moveBy(const Offset(0, 6));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(moves, [(0, 1)]);
     });
   });
 }

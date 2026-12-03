@@ -28,7 +28,7 @@ class NotesBrowserLoaded extends NotesBrowserState {
   /// Null only when the user has no folders yet.
   final String? selectedFolderId;
 
-  /// Notes of the selected folder: pinned first, then most recently updated.
+  /// Notes of the selected folder, in the order the user arranged them.
   final List<NoteReadModel> notes;
   final bool notesLoading;
 
@@ -97,10 +97,32 @@ class NotesBrowserStateService extends Cubit<NotesBrowserState> {
   }
 
   /// The watched list re-emits on its own (Firestore applies the write
-  /// locally first), re-sorting pinned notes to the top. Throws when the
-  /// write fails, for the page to report.
+  /// locally first). Throws when the write fails, for the page to report.
   Future<void> togglePinned(NoteReadModel note) =>
       _noteWriteService.update(id: note.id, pinned: !note.pinned);
+
+  /// Moves the note at [oldIndex] so it ends up at [newIndex] (both in the
+  /// current list, [newIndex] counted after the note is taken out). Shown
+  /// right away; only the moved note's position is written, unless there's
+  /// no room left between its neighbours, then the whole folder is
+  /// renumbered. Throws when the write fails (the watched list then puts
+  /// the notes back), for the page to report.
+  Future<void> reorder(int oldIndex, int newIndex) async {
+    if (oldIndex == newIndex) return;
+    if (oldIndex < 0 || oldIndex >= _notes.length) return;
+    final reordered = [..._notes];
+    final moved = reordered.removeAt(oldIndex);
+    reordered.insert(newIndex.clamp(0, reordered.length), moved);
+    final positions = _positionsAfterMove(reordered, reordered.indexOf(moved));
+    _notes = [
+      for (final note in reordered)
+        positions.containsKey(note.id)
+            ? note.copyWith(position: positions[note.id])
+            : note,
+    ];
+    _emitLoaded();
+    await _noteWriteService.reorder(positions: positions);
+  }
 
   void _onFolders(List<NoteFolderReadModel> folders) {
     _folders = folders;
@@ -131,7 +153,7 @@ class NotesBrowserStateService extends Cubit<NotesBrowserState> {
     _notesSubscription = _noteReadService.watchAll(folderId: folderId).listen((
       notes,
     ) {
-      _notes = _pinnedFirst(notes);
+      _notes = _byPosition(notes);
       _notesLoading = false;
       _emitLoaded();
     }, onError: _onError);
@@ -150,11 +172,36 @@ class NotesBrowserStateService extends Cubit<NotesBrowserState> {
 
   void _onError(Object error) => emit(NotesBrowserError(error.toString()));
 
-  /// Stable: keeps the read service's recency order within each group.
-  static List<NoteReadModel> _pinnedFirst(List<NoteReadModel> notes) => [
-    ...notes.where((n) => n.pinned),
-    ...notes.where((n) => !n.pinned),
-  ];
+  /// Stable: notes at the same position keep the read service's order.
+  static List<NoteReadModel> _byPosition(List<NoteReadModel> notes) =>
+      [...notes]..sort((a, b) => a.position.compareTo(b.position));
+
+  /// New positions for [notes] (already in their new order) after the one
+  /// at [index] moved there: halfway between its neighbours, or one step
+  /// past the edge one. When halving no longer gives a distinct number,
+  /// every note is renumbered 0, 1, 2…
+  static Map<String, double> _positionsAfterMove(
+    List<NoteReadModel> notes,
+    int index,
+  ) {
+    final before = index > 0 ? notes[index - 1].position : null;
+    final after = index < notes.length - 1 ? notes[index + 1].position : null;
+    final double position;
+    if (before == null && after == null) {
+      position = notes[index].position;
+    } else if (before == null) {
+      position = after! - 1;
+    } else if (after == null) {
+      position = before + 1;
+    } else {
+      position = before + (after - before) / 2;
+    }
+    final fits =
+        (before == null || position > before) &&
+        (after == null || position < after);
+    if (fits) return {notes[index].id: position};
+    return {for (var i = 0; i < notes.length; i++) notes[i].id: i.toDouble()};
+  }
 
   @override
   Future<void> close() {

@@ -78,7 +78,7 @@ class _AddNoteContainerState extends State<AddNoteContainer> {
                         body: body,
                         pinned: pinned,
                       ),
-                  onCancel: () => context.canPop()
+                  onBack: () => context.canPop()
                       ? context.pop()
                       : context.go(_folderLocation(browser.selectedFolderId)),
                 ),

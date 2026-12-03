@@ -30,6 +30,12 @@ class NotesBrowserContainer extends StatelessWidget {
             context,
             () => context.read<NotesBrowserStateService>().togglePinned(note),
           ),
+          onReorder: (oldIndex, newIndex) => _reorder(context, () {
+            return context.read<NotesBrowserStateService>().reorder(
+              oldIndex,
+              newIndex,
+            );
+          }),
           onNewNote: () =>
               context.push('/notes/new?folder=${state.selectedFolderId}'),
           onNewFolder: () => openNewFolderDialog(context),
@@ -40,5 +46,19 @@ class NotesBrowserContainer extends StatelessWidget {
         ),
       },
     );
+  }
+
+  static Future<void> _reorder(
+    BuildContext context,
+    Future<void> Function() write,
+  ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await write();
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text("Couldn't save the new order")),
+      );
+    }
   }
 }

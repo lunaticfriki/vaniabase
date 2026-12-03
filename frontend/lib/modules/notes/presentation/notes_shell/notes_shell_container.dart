@@ -11,7 +11,7 @@ import 'package:frontend/modules/notes/presentation/notes_shell/note_folder_side
 import 'package:go_router/go_router.dart';
 
 /// Layout shared by every notes route (`/notes`, `/notes/pinned`, `/notes/new`,
-/// `/notes/:id`, `/notes/:id/edit`, `/notes/folders/:folderId/delete`).
+/// `/notes/:id`, `/notes/folders/:folderId/delete`).
 ///
 /// Owns the [NotesBrowserStateService] for all of them, and on wide screens
 /// keeps the folder sidebar on screen while [child] (the folder's notes, or
@@ -27,9 +27,9 @@ class NotesShellContainer extends StatefulWidget {
 
   final Widget child;
 
-  /// Current location's path. Going from `/notes/:id/edit` back to
-  /// `/notes/:id` keeps the same [noteId], but the note may have been moved
-  /// to another folder, so a path change looks the note up again.
+  /// Current location's path. A path change with the same [noteId] (e.g.
+  /// back from another notes page) looks the note up again, in case it was
+  /// moved to another folder meanwhile.
   final String? path;
 
   /// `?folder=` of `/notes`, or `:folderId` of the delete-folder page.

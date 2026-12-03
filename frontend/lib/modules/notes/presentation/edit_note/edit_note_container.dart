@@ -5,11 +5,13 @@ import 'package:frontend/modules/notes/application/note/edit_note_state_service.
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 import 'package:frontend/modules/notes/application/notes_browser/notes_browser_state_service.dart';
+import 'package:frontend/modules/notes/application/shared/format_note_date_util.dart';
 import 'package:frontend/modules/notes/presentation/note_form/note_form_view.dart';
 import 'package:go_router/go_router.dart';
 
-/// `/notes/:id/edit`. The folder list (for moving the note) comes from the
-/// NotesBrowserStateService that NotesShellContainer provides.
+/// `/notes/:id`: the note, open for editing (read-only while locked). The
+/// folder list (for moving the note) comes from the NotesBrowserStateService
+/// that NotesShellContainer provides.
 class EditNoteContainer extends StatefulWidget {
   const EditNoteContainer({required this.noteId, super.key});
 
@@ -40,32 +42,47 @@ class _EditNoteContainerState extends State<EditNoteContainer> {
 
   @override
   Widget build(BuildContext context) {
-    void backToNote() => context.go('/notes/${widget.noteId}');
-
     return BlocProvider.value(
       value: _stateService,
       child: BlocConsumer<EditNoteStateService, EditNoteState>(
+        listenWhen: (previous, current) =>
+            current is EditNoteDeleted ||
+            (current is EditNoteReady && current.justSaved),
         listener: (context, state) {
-          if (state is EditNoteSuccess) context.go('/notes/${state.noteId}');
           if (state is EditNoteDeleted) {
             context.go('/notes?folder=${state.folderId}');
+          }
+          if (state is EditNoteReady) {
+            // The note may have moved: keep the sidebar on its folder.
+            context.read<NotesBrowserStateService>().selectFolder(
+              state.note.folderId,
+            );
+            ScaffoldMessenger.maybeOf(context)
+              ?..hideCurrentSnackBar()
+              ..showSnackBar(
+                const SnackBar(
+                  content: Text('Note saved'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
           }
         },
         builder: (context, state) => switch (state) {
           EditNoteLoading() => const Center(child: CircularProgressIndicator()),
           EditNoteLoadFailure(:final message) => Center(child: Text(message)),
-          EditNoteSuccess() || EditNoteDeleted() => const SizedBox.shrink(),
+          EditNoteDeleted() => const SizedBox.shrink(),
           EditNoteReady(:final note, :final isSubmitting, :final submitError) =>
             BlocBuilder<NotesBrowserStateService, NotesBrowserState>(
               builder: (context, browser) => NoteFormView(
-                formTitle: 'Edit note',
                 submitLabel: 'Save',
+                subtitle: formatNoteDateUtil(note.updatedAt),
                 folders: browser is NotesBrowserLoaded ? browser.folders : [],
                 initial: NoteFormInitialValues(
                   folderId: note.folderId,
                   title: note.title,
                   body: note.body,
                   pinned: note.pinned,
+                  locked: note.locked,
                 ),
                 isSubmitting: isSubmitting,
                 errorMessage: submitError,
@@ -75,13 +92,28 @@ class _EditNoteContainerState extends State<EditNoteContainer> {
                       required title,
                       required body,
                       required pinned,
-                    }) => _stateService.submit(
+                    }) => _stateService.save(
                       folderId: folderId,
                       title: title,
                       body: body,
-                      pinned: pinned,
                     ),
-                onCancel: backToNote,
+                onTogglePin: _stateService.togglePinned,
+                onToggleLock:
+                    ({
+                      required folderId,
+                      required title,
+                      required body,
+                      required pinned,
+                    }) => note.locked
+                    ? _stateService.unlock()
+                    : _stateService.lock(
+                        folderId: folderId,
+                        title: title,
+                        body: body,
+                      ),
+                onBack: () => context.canPop()
+                    ? context.pop()
+                    : context.go('/notes?folder=${note.folderId}'),
                 onDelete: () => _confirmAndDelete(context),
               ),
             ),

@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:core/modules/notes/domain/entities/note.dart';
+import 'package:core/shared/value_objects/timestamp.dart' as domain;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_model.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_service.dart';
@@ -100,6 +102,8 @@ class FirestoreNoteRepository
       'title': title,
       'body': body,
       'pinned': pinned,
+      'locked': false,
+      'position': _topPosition(),
       'created_at': FieldValue.serverTimestamp(),
       'updated_at': FieldValue.serverTimestamp(),
     });
@@ -113,15 +117,28 @@ class FirestoreNoteRepository
     String? title,
     String? body,
     bool? pinned,
+    bool? locked,
   }) async {
     await _notes.doc(id).update({
       'folder_id': ?folderId,
       'title': ?title,
       'body': ?body,
       'pinned': ?pinned,
+      'locked': ?locked,
+      if (folderId != null) 'position': _topPosition(),
       'updated_at': FieldValue.serverTimestamp(),
     });
   }
+
+  @override
+  Future<void> reorder({required Map<String, double> positions}) async {
+    await _commitInChunks([
+      for (final MapEntry(key: id, value: position) in positions.entries)
+        (batch) => batch.update(_notes.doc(id), {'position': position}),
+    ]);
+  }
+
+  static double _topPosition() => Note.topPositionFor(domain.Timestamp.now());
 
   @override
   Future<void> delete({required String id}) async {
@@ -193,6 +210,7 @@ class FirestoreNoteRepository
       keepOps.add(
         (batch) => batch.update(note.reference, {
           'folder_id': folderId,
+          'position': _topPosition(),
           'updated_at': FieldValue.serverTimestamp(),
         }),
       );

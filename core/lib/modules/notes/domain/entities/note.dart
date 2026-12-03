@@ -1,4 +1,5 @@
 import 'package:core/modules/identity/domain/value_objects/user_id.dart';
+import 'package:core/modules/notes/domain/errors/note_locked_error.dart';
 import 'package:core/modules/notes/domain/value_objects/note_body.dart';
 import 'package:core/modules/notes/domain/value_objects/note_folder_id.dart';
 import 'package:core/modules/notes/domain/value_objects/note_id.dart';
@@ -14,6 +15,8 @@ class Note {
     this._title,
     this._body,
     this._pinned,
+    this._locked,
+    this._position,
     this._updatedAt,
   );
 
@@ -32,6 +35,8 @@ class Note {
       title,
       body ?? NoteBody.empty(),
       false,
+      false,
+      topPositionFor(now),
       now,
     );
   }
@@ -43,6 +48,8 @@ class Note {
     required NoteTitle title,
     required NoteBody body,
     required bool pinned,
+    required bool locked,
+    required double position,
     required Timestamp createdAt,
     required Timestamp updatedAt,
   }) {
@@ -54,6 +61,8 @@ class Note {
       title,
       body,
       pinned,
+      locked,
+      position,
       updatedAt,
     );
   }
@@ -68,6 +77,8 @@ class Note {
       NoteTitle.empty(),
       NoteBody.empty(),
       false,
+      false,
+      0,
       now,
     );
   }
@@ -80,23 +91,53 @@ class Note {
   NoteTitle _title;
   NoteBody _body;
   bool _pinned;
+  bool _locked;
+  double _position;
   Timestamp _updatedAt;
 
   NoteFolderId get folderId => _folderId;
   NoteTitle get title => _title;
   NoteBody get body => _body;
   bool get pinned => _pinned;
+
+  /// A locked note's title and body can't change until it's unlocked.
+  bool get locked => _locked;
+
+  /// Free order within its folder: lower comes first. Not a content change,
+  /// so changing it doesn't bump [updatedAt].
+  double get position => _position;
   Timestamp get updatedAt => _updatedAt;
 
+  /// Position that puts a note above every note placed before [at]: the
+  /// newest note goes on top until the user moves it.
+  static double topPositionFor(Timestamp at) =>
+      -at.value.millisecondsSinceEpoch.toDouble();
+
   void update({NoteTitle? title, NoteBody? body}) {
+    if (_locked) throw NoteLockedError(id);
     _title = title ?? _title;
     _body = body ?? _body;
     _updatedAt = Timestamp.now();
   }
 
+  /// Lands on top of the target folder.
   void moveTo(NoteFolderId folderId) {
     if (folderId == _folderId) return;
+    final now = Timestamp.now();
     _folderId = folderId;
+    _position = topPositionFor(now);
+    _updatedAt = now;
+  }
+
+  void reposition(double position) => _position = position;
+
+  void lock() => _setLocked(true);
+
+  void unlock() => _setLocked(false);
+
+  void _setLocked(bool value) {
+    if (value == _locked) return;
+    _locked = value;
     _updatedAt = Timestamp.now();
   }
 

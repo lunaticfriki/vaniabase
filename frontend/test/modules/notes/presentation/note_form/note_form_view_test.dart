@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/presentation/note_form/note_form_view.dart';
 
@@ -21,18 +22,22 @@ void main() {
     WidgetTester tester, {
     NoteFormInitialValues initial = const NoteFormInitialValues(folderId: 'f1'),
     VoidCallback? onDelete,
+    VoidCallback? onBack,
+    VoidCallback? onTogglePin,
+    NoteFormSubmit? onToggleLock,
     String? errorMessage,
+    Size size = const Size(1000, 1400),
   }) async {
     final submitted = <_Submitted>[];
-    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: NoteFormView(
-            formTitle: 'New note',
-            submitLabel: 'Create note',
+            formTitle: onToggleLock == null ? 'New note' : null,
+            submitLabel: onToggleLock == null ? 'Create note' : 'Save',
             folders: folders,
             initial: initial,
             isSubmitting: false,
@@ -49,8 +54,10 @@ void main() {
                   body: body,
                   pinned: pinned,
                 )),
-            onCancel: () {},
+            onBack: onBack ?? () {},
             onDelete: onDelete,
+            onTogglePin: onTogglePin,
+            onToggleLock: onToggleLock,
           ),
         ),
       ),
@@ -116,11 +123,11 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      expect(find.text('Delete'), findsNothing);
+      expect(find.byTooltip('Delete'), findsNothing);
 
       var deleted = false;
       await pump(tester, onDelete: () => deleted = true);
-      await tester.tap(find.text('Delete'));
+      await tester.tap(find.byTooltip('Delete'));
 
       expect(deleted, isTrue);
     });
@@ -129,6 +136,221 @@ void main() {
       await pump(tester, errorMessage: 'permission denied');
 
       expect(find.text('permission denied'), findsOneWidget);
+    });
+
+    group('an open note', () {
+      const saved = NoteFormInitialValues(
+        folderId: 'f1',
+        title: 'Paella',
+        body: 'Rice',
+      );
+
+      testWidgets('is editable right away; Save waits for a change', (
+        tester,
+      ) async {
+        final submitted = await pump(
+          tester,
+          initial: saved,
+          onToggleLock:
+              ({
+                required folderId,
+                required title,
+                required body,
+                required pinned,
+              }) {},
+        );
+        FilledButton save() =>
+            tester.widget(find.byKey(const ValueKey('note-form-submit')));
+        expect(save().onPressed, isNull);
+
+        await tester.enterText(
+          find.byKey(const ValueKey('note-form-body')),
+          'Rice and saffron',
+        );
+        await tester.pump();
+        expect(save().onPressed, isNotNull);
+        await tester.tap(find.text('Save'));
+        await tester.pump();
+
+        expect(submitted.single.body, 'Rice and saffron');
+      });
+
+      testWidgets('saves with Ctrl+S / Cmd+S', (tester) async {
+        final submitted = await pump(
+          tester,
+          initial: saved,
+          onToggleLock:
+              ({
+                required folderId,
+                required title,
+                required body,
+                required pinned,
+              }) {},
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('note-form-body')),
+          'Rice and saffron',
+        );
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pump();
+
+        expect(submitted, hasLength(1));
+      });
+
+      testWidgets('keeps its toolbar on top while a long note scrolls', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          size: const Size(400, 700),
+          initial: NoteFormInitialValues(
+            folderId: 'f1',
+            title: 'Long',
+            body: List.filled(200, 'line').join('\n'),
+          ),
+          onToggleLock:
+              ({
+                required folderId,
+                required title,
+                required body,
+                required pinned,
+              }) {},
+        );
+
+        await tester.drag(find.byType(ListView), const Offset(0, -3000));
+        await tester.pumpAndSettle();
+
+        final save = find.byKey(const ValueKey('note-form-submit'));
+        expect(save, findsOneWidget);
+        expect(tester.getTopLeft(save).dy, lessThan(80));
+      });
+
+      testWidgets('locking hands over what is in the form', (tester) async {
+        final locked = <String>[];
+        await pump(
+          tester,
+          initial: saved,
+          onToggleLock:
+              ({
+                required folderId,
+                required title,
+                required body,
+                required pinned,
+              }) => locked.add(body),
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('note-form-body')),
+          'Rice and saffron',
+        );
+
+        await tester.tap(find.byTooltip('Lock'));
+
+        expect(locked, ['Rice and saffron']);
+      });
+
+      testWidgets(
+        'when locked it is read-only, with nothing to save or delete',
+        (tester) async {
+          var unlocked = false;
+          await pump(
+            tester,
+            initial: const NoteFormInitialValues(
+              folderId: 'f1',
+              title: 'Paella',
+              body: 'Rice',
+              locked: true,
+            ),
+            onDelete: () {},
+            onToggleLock:
+                ({
+                  required folderId,
+                  required title,
+                  required body,
+                  required pinned,
+                }) => unlocked = true,
+          );
+
+          TextField field(String key) => tester.widget<TextField>(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(TextField),
+            ),
+          );
+          expect(field('note-form-title').readOnly, isTrue);
+          expect(field('note-form-body').readOnly, isTrue);
+          expect(find.byKey(const ValueKey('note-form-submit')), findsNothing);
+          expect(
+            tester
+                .widget<IconButton>(
+                  find.byKey(const ValueKey('note-form-delete')),
+                )
+                .onPressed,
+            isNull,
+          );
+          expect(find.textContaining('Locked'), findsOneWidget);
+
+          await tester.tap(find.byTooltip('Unlock to edit'));
+          expect(unlocked, isTrue);
+        },
+      );
+
+      testWidgets('the pin is handed to onTogglePin when given', (
+        tester,
+      ) async {
+        var toggled = 0;
+        await pump(
+          tester,
+          initial: saved,
+          onTogglePin: () => toggled++,
+          onToggleLock:
+              ({
+                required folderId,
+                required title,
+                required body,
+                required pinned,
+              }) {},
+        );
+
+        await tester.tap(find.byKey(const ValueKey('note-form-pin')));
+
+        expect(toggled, 1);
+      });
+
+      testWidgets('going back with unsaved changes asks first', (tester) async {
+        var wentBack = 0;
+        await pump(
+          tester,
+          initial: saved,
+          onBack: () => wentBack++,
+          onToggleLock:
+              ({
+                required folderId,
+                required title,
+                required body,
+                required pinned,
+              }) {},
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('note-form-body')),
+          'Changed',
+        );
+
+        await tester.tap(find.byKey(const ValueKey('note-form-back')));
+        await tester.pumpAndSettle();
+        expect(find.text('Discard changes?'), findsOneWidget);
+        await tester.tap(find.text('Keep editing'));
+        await tester.pumpAndSettle();
+        expect(wentBack, 0);
+
+        await tester.tap(find.byKey(const ValueKey('note-form-back')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('note-form-discard')));
+        await tester.pumpAndSettle();
+        expect(wentBack, 1);
+      });
     });
   });
 }

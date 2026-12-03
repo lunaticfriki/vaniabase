@@ -19,7 +19,6 @@ import 'package:frontend/modules/notes/presentation/add_note/add_note_container.
 import 'package:frontend/modules/notes/presentation/delete_note_folder/delete_note_folder_container.dart';
 import 'package:frontend/modules/notes/presentation/edit_note/edit_note_container.dart';
 import 'package:frontend/modules/notes/presentation/latest_notes/latest_notes_container.dart';
-import 'package:frontend/modules/notes/presentation/note_detail/note_detail_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_shell/notes_shell_container.dart';
 import 'package:frontend/modules/notes/presentation/pinned_notes/pinned_notes_container.dart';
@@ -118,7 +117,7 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
                 path: '/notes/:id',
                 pageBuilder: (context, state) => _fastPage(
                   state,
-                  NoteDetailContainer(noteId: state.pathParameters['id']!),
+                  EditNoteContainer(noteId: state.pathParameters['id']!),
                 ),
               ),
               GoRoute(
@@ -130,12 +129,12 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
                   ),
                 ),
               ),
+              // A note is always open for editing at `/notes/:id`; this keeps
+              // older links working.
               GoRoute(
                 path: '/notes/:id/edit',
-                pageBuilder: (context, state) => _fastPage(
-                  state,
-                  EditNoteContainer(noteId: state.pathParameters['id']!),
-                ),
+                redirect: (context, state) =>
+                    '/notes/${state.pathParameters['id']}',
               ),
             ],
           ),

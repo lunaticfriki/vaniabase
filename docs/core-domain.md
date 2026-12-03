@@ -158,14 +158,26 @@ not something the entity can guarantee on its own.
 **Note** (`modules/notes/domain/entities/note.dart`) — an owner, the
 `NoteFolderId` it belongs to, a **NoteTitle** (1-200 characters), a
 **NoteBody** (up to 100,000 characters, empty allowed via
-`NoteBody.empty()`) and a `pinned` flag. Behaviour:
+`NoteBody.empty()`), a `pinned` flag, a `locked` flag and a `position`.
+Behaviour:
 
-- `update(title:, body:)` changes only what is given.
-- `moveTo(folderId)` re-files the note; moving to the folder it is
-  already in is a no-op, so it doesn't bump `updatedAt`.
+- `update(title:, body:)` changes only what is given. On a locked note it
+  throws `NoteLockedError`: locking is how a user protects a note from
+  accidental edits, since notes open ready to type in.
+- `lock()` / `unlock()` toggle that protection. A locked note can still be
+  pinned or moved to another folder (that's organising, not editing).
+- `moveTo(folderId)` re-files the note at the top of its new folder;
+  moving to the folder it is already in is a no-op, so it doesn't bump
+  `updatedAt`.
 - `pin()` / `unpin()` are idempotent for the same reason.
+- `position` is the note's free order within its folder (lower comes
+  first), set by the user dragging notes around. `Note.topPositionFor(at)`
+  is minus `at` in milliseconds, so a new note starts above every note
+  created before it. `reposition(position)` doesn't bump `updatedAt`:
+  reordering isn't editing.
 
-Every mutation bumps `updatedAt`, which is what "latest notes" orders by.
+Every other mutation bumps `updatedAt`, which is what "latest notes"
+orders by.
 Repository ports: `NoteFolderRepository`
 (`modules/notes/domain/repositories/note_folder_repository.dart`) and
 `NoteRepository` (`modules/notes/domain/repositories/note_repository.dart`).

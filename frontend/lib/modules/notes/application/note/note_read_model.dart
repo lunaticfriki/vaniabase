@@ -8,6 +8,8 @@ class NoteReadModel {
     required this.pinned,
     required this.createdAt,
     required this.updatedAt,
+    this.locked = false,
+    this.position = 0,
   });
 
   final String id;
@@ -16,6 +18,12 @@ class NoteReadModel {
   final String title;
   final String body;
   final bool pinned;
+
+  /// Read-only until unlocked.
+  final bool locked;
+
+  /// Free order within the folder: lower comes first.
+  final double position;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -26,5 +34,28 @@ class NoteReadModel {
       if (trimmed.isNotEmpty) return trimmed;
     }
     return '';
+  }
+
+  NoteReadModel copyWith({
+    String? folderId,
+    String? title,
+    String? body,
+    bool? pinned,
+    bool? locked,
+    double? position,
+    DateTime? updatedAt,
+  }) {
+    return NoteReadModel(
+      id: id,
+      ownerId: ownerId,
+      folderId: folderId ?? this.folderId,
+      title: title ?? this.title,
+      body: body ?? this.body,
+      pinned: pinned ?? this.pinned,
+      locked: locked ?? this.locked,
+      position: position ?? this.position,
+      createdAt: createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
   }
 }

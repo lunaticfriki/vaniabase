@@ -10,9 +10,7 @@ import 'package:frontend/modules/notes/presentation/delete_note_folder/delete_no
 import 'package:frontend/modules/notes/presentation/add_note/add_note_container.dart';
 import 'package:frontend/modules/notes/presentation/edit_note/edit_note_container.dart';
 import 'package:frontend/modules/notes/presentation/note_form/note_form_view.dart';
-import 'package:frontend/modules/notes/presentation/note_detail/note_detail_view.dart';
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_container.dart';
-import 'package:frontend/modules/notes/presentation/note_detail/note_detail_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_shell/note_folder_sidebar_view.dart';
 import 'package:frontend/modules/notes/presentation/notes_shell/notes_shell_container.dart';
 import 'package:frontend/modules/notes/presentation/pinned_notes/pinned_notes_view.dart';
@@ -62,18 +60,13 @@ GoRouter _router(String initialLocation) => GoRouter(
         GoRoute(
           path: '/notes/:id',
           builder: (context, state) =>
-              NoteDetailContainer(noteId: state.pathParameters['id']!),
+              EditNoteContainer(noteId: state.pathParameters['id']!),
         ),
         GoRoute(
           path: '/notes/folders/:folderId/delete',
           builder: (context, state) => DeleteNoteFolderContainer(
             folderId: state.pathParameters['folderId']!,
           ),
-        ),
-        GoRoute(
-          path: '/notes/:id/edit',
-          builder: (context, state) =>
-              EditNoteContainer(noteId: state.pathParameters['id']!),
         ),
       ],
     ),
@@ -137,7 +130,7 @@ void main() {
     (tester) async {
       await pumpAt(tester, const Size(1200, 800), '/notes/n2');
 
-      expect(find.byType(NoteDetailView), findsOneWidget);
+      expect(find.byType(NoteFormView), findsOneWidget);
       expect(find.byType(NoteFolderSidebarView), findsOneWidget);
       final sidebar = tester.widget<NoteFolderSidebarView>(
         find.byType(NoteFolderSidebarView),
@@ -155,7 +148,7 @@ void main() {
     await tester.tap(find.text('Paella'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(NoteDetailView), findsOneWidget);
+    expect(find.byType(NoteFormView), findsOneWidget);
     expect(
       tester.element(find.byType(NoteFolderSidebarView)),
       same(sidebarState),
@@ -170,10 +163,12 @@ void main() {
 
       await tester.tap(find.text('Paella'));
       await tester.pumpAndSettle();
-      final noteTitleX = tester.getTopLeft(find.text('Paella').last).dx;
+      final noteBackX = tester
+          .getTopLeft(find.byKey(const ValueKey('note-form-back')))
+          .dx;
 
       expect(listTitleX, noteFolderSidebarWidth + 1 + 16);
-      expect(noteTitleX, listTitleX);
+      expect(noteBackX, listTitleX);
     },
   );
 
@@ -182,7 +177,7 @@ void main() {
   ) async {
     await pumpAt(tester, const Size(375, 800), '/notes/n2');
 
-    expect(find.byType(NoteDetailView), findsOneWidget);
+    expect(find.byType(NoteFormView), findsOneWidget);
     expect(find.byType(NoteFolderSidebarView), findsNothing);
   });
 
@@ -196,13 +191,8 @@ void main() {
     verifyNever(() => notes.getById(id: 'new'));
   });
 
-  testWidgets('desktop: the edit button opens the note in the form', (
-    tester,
-  ) async {
+  testWidgets('desktop: an open note is editable right away', (tester) async {
     await pumpAt(tester, const Size(1200, 800), '/notes/n2');
-
-    await tester.tap(find.byKey(const ValueKey('edit-note')));
-    await tester.pumpAndSettle();
 
     final form = tester.widget<NoteFormView>(find.byType(NoteFormView));
     expect(form.initial.title, 'Paella');

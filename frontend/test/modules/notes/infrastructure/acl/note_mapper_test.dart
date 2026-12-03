@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/infrastructure/acl/note_folder_mapper.dart';
 import 'package:frontend/modules/notes/infrastructure/acl/note_mapper.dart';
 
@@ -15,6 +16,8 @@ void main() {
         'title': 'Shopping list',
         'body': 'Milk',
         'pinned': true,
+        'locked': true,
+        'position': 3,
         'created_at': Timestamp.fromDate(created),
         'updated_at': Timestamp.fromDate(updated),
       });
@@ -25,6 +28,8 @@ void main() {
       expect(note.title, 'Shopping list');
       expect(note.body, 'Milk');
       expect(note.pinned, isTrue);
+      expect(note.locked, isTrue);
+      expect(note.position, 3.0);
       expect(note.createdAt, created);
       expect(note.updatedAt, updated);
     });
@@ -36,7 +41,17 @@ void main() {
       expect(note.title, '');
       expect(note.body, '');
       expect(note.pinned, isFalse);
+      expect(note.locked, isFalse);
       expect(note.updatedAt, DateTime.fromMillisecondsSinceEpoch(0));
+    });
+
+    test('a note without a position sits newest-first among its peers', () {
+      NoteReadModel at(DateTime createdAt) => NoteMapper.toReadModel('n', {
+        'owner_id': 'u1',
+        'created_at': Timestamp.fromDate(createdAt),
+      });
+
+      expect(at(updated).position, lessThan(at(created).position));
     });
 
     test('accepts ISO-8601 string dates', () {

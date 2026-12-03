@@ -151,17 +151,17 @@ void main() {
     );
 
     blocTest<NotesBrowserStateService, NotesBrowserState>(
-      'lists pinned notes first, keeping recency order within each group',
+      'lists notes in the order the user arranged them, pinned or not',
       setUp: () {
         when(
           () => folderReadService.watchFolders(),
         ).thenAnswer((_) => Stream.value([notesFolder]));
         when(() => noteReadService.watchAll(folderId: 'f1')).thenAnswer(
           (_) => Stream.value([
-            NoteReadModelMother.random(id: 'a'),
-            NoteReadModelMother.random(id: 'b', pinned: true),
-            NoteReadModelMother.random(id: 'c'),
-            NoteReadModelMother.random(id: 'd', pinned: true),
+            NoteReadModelMother.random(id: 'a', position: 2),
+            NoteReadModelMother.random(id: 'b', position: -1, pinned: true),
+            NoteReadModelMother.random(id: 'c', position: 3),
+            NoteReadModelMother.random(id: 'd', position: 0),
           ]),
         );
       },
@@ -177,6 +177,103 @@ void main() {
         'c',
       ]),
     );
+
+    group('reorder', () {
+      Future<NotesBrowserStateService> loadedWith(
+        List<NoteReadModel> notes,
+      ) async {
+        when(
+          () => folderReadService.watchFolders(),
+        ).thenAnswer((_) => Stream.value([notesFolder]));
+        when(
+          () => noteReadService.watchAll(folderId: 'f1'),
+        ).thenAnswer((_) => Stream.value(notes));
+        when(
+          () => noteWriteService.reorder(positions: any(named: 'positions')),
+        ).thenAnswer((_) async {});
+        final service = NotesBrowserStateService(
+          folderReadService,
+          noteReadService,
+          noteWriteService,
+        );
+        addTearDown(service.close);
+        await Future<void>.delayed(Duration.zero);
+        return service;
+      }
+
+      List<String> ids(NotesBrowserStateService service) =>
+          lastLoaded(service).notes.map((n) => n.id).toList();
+
+      final abc = [
+        NoteReadModelMother.random(id: 'a', position: 0),
+        NoteReadModelMother.random(id: 'b', position: 1),
+        NoteReadModelMother.random(id: 'c', position: 2),
+      ];
+
+      test('moving down places the note between its new neighbours', () async {
+        final service = await loadedWith(abc);
+
+        await service.reorder(0, 1);
+
+        expect(ids(service), ['b', 'a', 'c']);
+        verify(() => noteWriteService.reorder(positions: {'a': 1.5})).called(1);
+      });
+
+      test('moving to the top goes one step above the first note', () async {
+        final service = await loadedWith(abc);
+
+        await service.reorder(2, 0);
+
+        expect(ids(service), ['c', 'a', 'b']);
+        verify(() => noteWriteService.reorder(positions: {'c': -1})).called(1);
+      });
+
+      test('moving to the bottom goes one step below the last note', () async {
+        final service = await loadedWith(abc);
+
+        await service.reorder(0, 2);
+
+        expect(ids(service), ['b', 'c', 'a']);
+        verify(() => noteWriteService.reorder(positions: {'a': 3})).called(1);
+      });
+
+      test(
+        'renumbers the folder when there is no room between neighbours',
+        () async {
+          final service = await loadedWith([
+            NoteReadModelMother.random(id: 'a', position: 1),
+            NoteReadModelMother.random(id: 'b', position: 1),
+            NoteReadModelMother.random(id: 'c', position: 2),
+          ]);
+
+          await service.reorder(2, 1);
+
+          expect(ids(service), ['a', 'c', 'b']);
+          verify(
+            () => noteWriteService.reorder(positions: {'a': 0, 'c': 1, 'b': 2}),
+          ).called(1);
+        },
+      );
+
+      test('dropping a note where it was writes nothing', () async {
+        final service = await loadedWith(abc);
+
+        await service.reorder(1, 1);
+
+        verifyNever(
+          () => noteWriteService.reorder(positions: any(named: 'positions')),
+        );
+      });
+
+      test('a failed write is rethrown for the page to report', () async {
+        final service = await loadedWith(abc);
+        when(
+          () => noteWriteService.reorder(positions: any(named: 'positions')),
+        ).thenThrow(StateError('offline'));
+
+        expect(service.reorder(0, 2), throwsStateError);
+      });
+    });
 
     blocTest<NotesBrowserStateService, NotesBrowserState>(
       'with no folders it is loaded, with nothing selected and no notes query',
