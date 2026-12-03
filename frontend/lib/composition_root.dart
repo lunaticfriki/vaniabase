@@ -14,6 +14,9 @@ import 'package:frontend/modules/notes/application/folder/note_folder_write_serv
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 import 'package:frontend/modules/notes/infrastructure/firestore_note_repository.dart';
+import 'package:frontend/shared/rich_text_editor/markdown_rich_text_codec.dart';
+import 'package:frontend/shared/rich_text_editor/quill/quill_rich_text_editor.dart';
+import 'package:frontend/shared/rich_text_editor/rich_text_editor.dart';
 import 'package:frontend/shared/session/session_state_service.dart';
 import 'package:frontend/shared/theme/accent_color_state_service.dart';
 import 'package:frontend/shared/theme/theme_state_service.dart';
@@ -41,6 +44,13 @@ Future<void> configureDependencies() async {
   );
   getIt.registerLazySingleton<AccentColorStateService>(
     () => AccentColorStateService(getIt<SharedPreferences>()),
+  );
+
+  getIt.registerLazySingleton<MarkdownRichTextCodec>(
+    () => const MarkdownRichTextCodec(),
+  );
+  getIt.registerLazySingleton<RichTextEditor>(
+    () => QuillRichTextEditor(getIt<MarkdownRichTextCodec>()),
   );
 
   getIt.registerLazySingleton<FirebaseIdentityRepository>(

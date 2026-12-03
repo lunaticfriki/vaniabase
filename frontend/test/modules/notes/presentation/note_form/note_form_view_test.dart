@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/presentation/note_form/note_form_view.dart';
 import 'package:pixelarticons/pixel.dart';
 
+import '../../../../shared/rich_text_editor/fake_rich_text_editor.dart';
 import '../../application/folder/note_folder_read_model_mother.dart';
 
 typedef _Submitted = ({
@@ -39,6 +40,7 @@ void main() {
           body: NoteFormView(
             formTitle: onToggleLock == null ? 'New note' : null,
             submitLabel: onToggleLock == null ? 'Create note' : 'Save',
+            editor: FakeRichTextEditor(),
             folders: folders,
             initial: initial,
             isSubmitting: false,
@@ -180,6 +182,29 @@ void main() {
         );
       },
     );
+
+    testWidgets('offers a formatting toolbar over the body', (tester) async {
+      await pump(tester);
+
+      final toolbar = find.byKey(const ValueKey('note-form-toolbar'));
+      expect(toolbar, findsOneWidget);
+      expect(
+        tester.getTopLeft(toolbar).dy,
+        greaterThan(
+          tester
+              .getBottomLeft(find.byKey(const ValueKey('note-form-title')))
+              .dy,
+        ),
+      );
+      expect(
+        tester.getTopLeft(toolbar).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const ValueKey('note-form-body'))).dy,
+        ),
+      );
+      expect(find.byTooltip('Bold'), findsOneWidget);
+      expect(find.byTooltip('Text style'), findsOneWidget);
+    });
 
     testWidgets('shows the submit error', (tester) async {
       await pump(tester, errorMessage: 'permission denied');
@@ -330,6 +355,7 @@ void main() {
             find.descendant(
               of: find.byKey(ValueKey(key)),
               matching: find.byType(TextField),
+              matchRoot: true,
             ),
           );
           expect(field('note-form-title').readOnly, isTrue);
@@ -344,6 +370,7 @@ void main() {
             isNull,
           );
           expect(find.textContaining('Locked'), findsOneWidget);
+          expect(find.byKey(const ValueKey('note-form-toolbar')), findsNothing);
 
           await tester.tap(find.byTooltip('Unlock to edit'));
           expect(unlocked, isTrue);

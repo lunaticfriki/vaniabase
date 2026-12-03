@@ -165,8 +165,10 @@ calls `selectFolder` so the sidebar follows it.
 "pinned" and "new" aren't read as note ids.
 
 `/notes/pinned` (`PinnedNotesContainer` → `PinnedNotesView`, backed by
-`PinnedNotesStateService`) lists pinned notes from every folder, most
-recently updated first, each with its unpin button. Unpinning drops the
+`PinnedNotesStateService`) shows pinned notes from every folder, most
+recently updated first, as the same card grid as a folder's notes
+(`NoteCardView` with `noteCardGridDelegate`, no drag handle, since the
+order isn't the user's here), each with its unpin button. Unpinning drops the
 note from the list live. It watches `NoteReadService.watchAll(pinned:
 true)`, a server-side `where('pinned', ...)` that needs the composite
 index (`owner_id`, `pinned`, `updated_at` desc) in
@@ -222,7 +224,7 @@ console (missing `body`/`pinned`, or dates stored as strings).
   failed write shows a snack bar (`toggleNotePinUtil`). Like every note
   write, pinning bumps `updated_at` (the domain's `Note.pin`/`unpin` do
   too), so a newly pinned or unpinned note also moves to the top of
-  "Latest notes". Without `onTogglePin` the card (or `NoteTileView` row)
+  "Latest notes". Without `onTogglePin` the card
   only shows a pin icon on pinned notes.
 
 - **Folders**: "New folder" is the `+` button next to "Folders" in the
@@ -280,11 +282,23 @@ console (missing `body`/`pinned`, or dates stored as strings).
   - The **title** is fixed under the icon row too; only the body scrolls.
     It's large (`headlineMedium`, bold), has no underline or label, just a
     "Title" hint, and is underlined only while focused (typing in it).
+  - The **body is a rich text editor** with a formatting toolbar, also
+    fixed under the title (it scrolls sideways on narrow screens): a
+    "Text style" menu (Normal, Heading 1-3), bold, italic, underline,
+    strikethrough, inline code, bulleted/numbered lists, checklists, quote,
+    code block, indent/outdent (lists only), undo and redo. Buttons for the
+    styles under the cursor are highlighted. Cmd/Ctrl+B, I and U work too.
+    The toolbar is hidden while the note is locked. The editor is injected
+    (`NoteFormView.editor`, a `RichTextEditor` from `getIt`): see "Rich text
+    editor" below.
   - **Save** stays on the page and shows a "Note saved" snack bar
     (`EditNoteReady.justSaved`). It's disabled until something changed
     since the last save (`NoteFormView` compares against `initial`, which
     the page updates after each save, taking the trimmed text unless more
-    was typed meanwhile). Going back with unsaved changes asks
+    was typed meanwhile). The body is compared through the editor's own
+    Markdown (`RichTextEditorController.content`), read once when the form
+    opens, so a note whose stored text normalises slightly differently
+    doesn't start out "changed". Going back with unsaved changes asks
     "Discard changes?".
   - **Pin** is saved right away on an existing note (`onTogglePin`,
     writing only `pinned`); on a new note it's part of the form.
@@ -301,14 +315,17 @@ console (missing `body`/`pinned`, or dates stored as strings).
     the note was in.
   - `AddNoteStateService` and `EditNoteStateService` validate with
     `validateNoteInputUtil`, which applies the domain's `NoteTitle`
-    (required, 1-200 characters) and `NoteBody` (optional, up to 100000)
-    and trims both. The form pages don't watch folders themselves: they
+    (required, 1-200 characters) and `NoteBody` (optional, up to 100000,
+    counted on the stored Markdown) and trims both. The form pages don't watch folders themselves: they
     read the list from the shell's `NotesBrowserStateService`.
 - **Ordering notes**: within a folder, notes are in whatever order the
   user leaves them. `/notes` is a grid of cards (`NoteCardView`, at most
   280px wide, styled like the catalog's `ItemCardView`: square, flat, over
   an offset accent-coloured block), each showing the date, title and the
-  first lines of the body. Drag a card by its handle (the grip icon in its
+  first lines of the body as plain text (`richTextPlainTextUtil` strips
+  the Markdown, so `**rice**` previews as "rice"; search matches against
+  that same plain text, and its result rows show `NoteReadModel.preview`,
+  the first non-empty line of that plain text). Drag a card by its handle (the grip icon in its
   top-left corner), or long-press it anywhere, and drop it on another card
   (outlined in the accent colour while hovered): it takes that card's place
   (`_DraggableNoteCard`, a `Draggable`/`LongPressDraggable` inside a
@@ -339,6 +356,69 @@ console (missing `body`/`pinned`, or dates stored as strings).
 - `NoteFormView` and `NoteFolderSidebarView` each wrap their content in
   their own transparent `Material`, so field highlights and ink don't
   land on the app shell's `Material` (see above).
+
+#### Rich text editor (`shared/rich_text_editor/`)
+
+A shared, cross-cutting module (flat, like the other `shared/` concerns)
+that keeps the editor library behind a port, so it can be swapped by
+writing one adapter and changing one line in `composition_root.dart`.
+
+- **Stored format: Markdown, one line per line.** A note's `body` stays a
+  plain string in Firestore, so the database, the domain's `NoteBody` and
+  the mappers didn't change, and nothing stored depends on the editor
+  library. `MarkdownRichTextCodec` reads and writes it. Unlike CommonMark,
+  every newline is a new line and blank lines are kept, so notes written
+  before formatting existed (plain text) open and save back unchanged.
+  - Inline: `**bold**`, `*italic*` (`_italic_` is read too),
+    `<u>underline</u>`, `~~strikethrough~~`, `` `code` ``.
+  - Lines: `# `/`## `/`### ` headings, `- ` bullets, `1. ` numbered,
+    `- [ ] `/`- [x] ` checklist, `> ` quote, ```` ``` ```` fenced code
+    blocks. List items are indented 2 spaces per level.
+  - Typed characters that would read as markup are backslash-escaped
+    (`5\*3`, `\# not a heading`), and a lone `*` or `_` in older notes
+    (no closing marker on the line) stays literal.
+  - Font families and sizes beyond the three headings can't be stored in
+    Markdown, so the editor doesn't offer them.
+- **The model** (`rich_text_document.dart`): `RichTextDocument` → lines
+  (`RichTextLine`: a `RichTextBlockStyle`, `checked`, `indent`) → spans
+  (`RichTextSpan`: text plus `RichTextInlineStyle`s). Pure Dart, no
+  library types. The codec and every adapter speak this model.
+- **The port** (`rich_text_editor.dart`):
+  - `RichTextEditor`: `createController(content:)` and
+    `build(controller:, readOnly:, autofocus:, placeholder:)`, which
+    returns the editing widget.
+  - `RichTextEditorController` (a `Listenable`): `content` (the Markdown),
+    the active inline/block styles under the cursor,
+    `toggleInlineStyle`, `toggleBlockStyle` (toggling the active one
+    returns the line to a paragraph), `indent`/`outdent`,
+    `undo`/`redo`/`canUndo`/`canRedo`, `dispose`.
+  - Callers only ever see these two types. `NoteFormView` receives a
+    `RichTextEditor` from its container (`getIt<RichTextEditor>()`).
+- **The toolbar** (`RichTextToolbarView`) is built only on the port, so it
+  works with any adapter. Its buttons have stable keys
+  (`rich-text-toolbar-<style name>`, `-indent`, `-outdent`, `-undo`,
+  `-redo`, `-text-style`).
+- **The Quill adapter** (`quill/`, `flutter_quill`), the only code that
+  imports the library:
+  - `QuillRichTextEditor` implements `RichTextEditor` and refuses a
+    controller it didn't create. Its widget scopes Quill's localization
+    delegate itself, so `main.dart` doesn't need to know about Quill.
+  - `QuillRichTextEditorController` wraps a `QuillController`. The block
+    style is read from the line under the cursor (Quill's selection style
+    is empty at the start of a line).
+  - `QuillDeltaMapper` is the anti-corruption layer between the model and
+    Quill's Delta. Attributes the model doesn't know (links, colours,
+    pasted from elsewhere) are dropped on save.
+- **Swapping the library**: add `shared/rich_text_editor/<library>/` with a
+  `RichTextEditor` implementation and a mapper to/from
+  `RichTextDocument`, then register it in `composition_root.dart` instead
+  of `QuillRichTextEditor`. Stored notes, the codec, the toolbar and the
+  notes module stay as they are.
+- **Tests**: views get `FakeRichTextEditor`
+  (`test/shared/rich_text_editor/fake_rich_text_editor.dart`), a
+  `TextField`-backed implementation of the port that records toolbar
+  calls, so `enterText` works on the body. The codec, the mapper, the Quill
+  controller and the toolbar have their own tests next to it.
 
 ### Home vs. "All items" vs. "Completed"
 

@@ -12,6 +12,13 @@ void main() {
       expect(note.preview, 'First line');
     });
 
+    test('drops the formatting', () {
+      expect(
+        NoteReadModelMother.random(body: '\n# **Paella** for *four*').preview,
+        'Paella for four',
+      );
+    });
+
     test('is empty when the body has no text', () {
       expect(NoteReadModelMother.random(body: ' \n ').preview, '');
     });

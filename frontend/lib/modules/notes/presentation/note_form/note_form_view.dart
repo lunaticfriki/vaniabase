@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_model.dart';
+import 'package:frontend/shared/rich_text_editor/rich_text_editor.dart';
+import 'package:frontend/shared/rich_text_editor/rich_text_toolbar_view.dart';
 import 'package:pixelarticons/pixel.dart';
 
 typedef NoteFormSubmit =
@@ -31,6 +33,7 @@ class NoteFormInitialValues {
 class NoteFormView extends StatefulWidget {
   const NoteFormView({
     required this.submitLabel,
+    required this.editor,
     required this.folders,
     required this.initial,
     required this.isSubmitting,
@@ -50,6 +53,7 @@ class NoteFormView extends StatefulWidget {
   final String? subtitle;
 
   final String submitLabel;
+  final RichTextEditor editor;
   final List<NoteFolderReadModel> folders;
   final NoteFormInitialValues initial;
   final bool isSubmitting;
@@ -70,7 +74,9 @@ class NoteFormView extends StatefulWidget {
 class _NoteFormViewState extends State<NoteFormView> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _title;
-  late final TextEditingController _body;
+  late final RichTextEditorController _body;
+  late String _bodyBaseline;
+  bool _bodyDirty = false;
   late String _folderId;
   late bool _pinned;
 
@@ -81,8 +87,9 @@ class _NoteFormViewState extends State<NoteFormView> {
     super.initState();
     _title = TextEditingController(text: widget.initial.title)
       ..addListener(_onTextChanged);
-    _body = TextEditingController(text: widget.initial.body)
-      ..addListener(_onTextChanged);
+    _body = widget.editor.createController(content: widget.initial.body)
+      ..addListener(_onBodyChanged);
+    _bodyBaseline = _body.content;
     _folderId = widget.initial.folderId;
     _pinned = widget.initial.pinned;
   }
@@ -93,7 +100,7 @@ class _NoteFormViewState extends State<NoteFormView> {
     final saved = widget.initial;
     final old = oldWidget.initial;
     if (saved.title != old.title) _follow(_title, saved.title);
-    if (saved.body != old.body) _follow(_body, saved.body);
+    if (saved.body != old.body) _followBody(saved.body);
     if (saved.folderId != old.folderId) _folderId = saved.folderId;
     if (saved.pinned != old.pinned) _pinned = saved.pinned;
   }
@@ -102,6 +109,12 @@ class _NoteFormViewState extends State<NoteFormView> {
     if (controller.text != saved && controller.text.trim() == saved.trim()) {
       controller.text = saved;
     }
+  }
+
+  void _followBody(String saved) {
+    final current = _body.content;
+    _bodyBaseline = current.trim() == saved.trim() ? current : saved;
+    _bodyDirty = current != _bodyBaseline;
   }
 
   @override
@@ -113,11 +126,16 @@ class _NoteFormViewState extends State<NoteFormView> {
 
   void _onTextChanged() => setState(() {});
 
+  void _onBodyChanged() {
+    final dirty = _body.content != _bodyBaseline;
+    if (dirty != _bodyDirty) setState(() => _bodyDirty = dirty);
+  }
+
   bool get _locked => widget.initial.locked;
 
   bool get _dirty =>
       _title.text != widget.initial.title ||
-      _body.text != widget.initial.body ||
+      _bodyDirty ||
       _folderId != widget.initial.folderId ||
       (widget.onTogglePin == null && _pinned != widget.initial.pinned);
 
@@ -139,7 +157,7 @@ class _NoteFormViewState extends State<NoteFormView> {
     widget.onSubmit(
       folderId: _folderId,
       title: _title.text,
-      body: _body.text,
+      body: _body.content,
       pinned: _pinned,
     );
   }
@@ -156,7 +174,7 @@ class _NoteFormViewState extends State<NoteFormView> {
     onToggleLock(
       folderId: _folderId,
       title: _title.text,
-      body: _body.text,
+      body: _body.content,
       pinned: _pinned,
     );
   }
@@ -261,6 +279,15 @@ class _NoteFormViewState extends State<NoteFormView> {
                           ? 'A note needs a title'
                           : null,
                     ),
+                    if (!_locked) ...[
+                      const SizedBox(height: 4),
+                      RichTextToolbarView(
+                        key: const ValueKey('note-form-toolbar'),
+                        controller: _body,
+                        enabled: editable,
+                      ),
+                      const Divider(height: 1),
+                    ],
                   ],
                 ),
               ),
@@ -268,18 +295,11 @@ class _NoteFormViewState extends State<NoteFormView> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   children: [
-                    TextFormField(
+                    widget.editor.build(
                       key: const ValueKey('note-form-body'),
                       controller: _body,
                       readOnly: !editable,
-                      keyboardType: TextInputType.multiline,
-                      minLines: 12,
-                      maxLines: null,
-                      decoration: const InputDecoration(
-                        labelText: 'Note',
-                        alignLabelWithHint: true,
-                      ),
-                      style: theme.textTheme.bodyLarge,
+                      placeholder: 'Note',
                     ),
                   ],
                 ),

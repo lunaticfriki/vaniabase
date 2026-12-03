@@ -15,9 +15,11 @@ import 'package:frontend/modules/notes/presentation/notes_shell/note_folder_side
 import 'package:frontend/modules/notes/presentation/notes_shell/notes_shell_container.dart';
 import 'package:frontend/modules/notes/presentation/pinned_notes/pinned_notes_view.dart';
 import 'package:frontend/modules/notes/presentation/pinned_notes/pinned_notes_container.dart';
+import 'package:frontend/shared/rich_text_editor/rich_text_editor.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../../shared/rich_text_editor/fake_rich_text_editor.dart';
 import '../../application/folder/note_folder_read_model_mother.dart';
 import '../../application/note/note_read_model_mother.dart';
 
@@ -110,7 +112,8 @@ void main() {
       ..registerFactory<NoteFolderReadService>(() => folders)
       ..registerFactory<NoteReadService>(() => notes)
       ..registerFactory<NoteWriteService>(MockNoteWriteService.new)
-      ..registerFactory<NoteFolderWriteService>(() => folderWrites);
+      ..registerFactory<NoteFolderWriteService>(() => folderWrites)
+      ..registerFactory<RichTextEditor>(FakeRichTextEditor.new);
   });
 
   tearDown(() => getIt.reset());

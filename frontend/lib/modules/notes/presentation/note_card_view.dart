@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/application/shared/format_note_date_util.dart';
+import 'package:frontend/shared/rich_text_editor/rich_text_plain_text_util.dart';
 import 'package:pixelarticons/pixel.dart';
 
 const noteCardGridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
@@ -33,7 +34,7 @@ class NoteCardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final excerpt = note.body.trim();
+    final excerpt = richTextPlainTextUtil(note.body).trim();
     final card = Card(
       margin: EdgeInsets.zero,
       elevation: 0,

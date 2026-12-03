@@ -84,6 +84,24 @@ void main() {
     );
 
     blocTest<SearchStateService, SearchState>(
+      'matches a note by its text, ignoring its formatting',
+      setUp: () => notes.add(
+        NoteReadModelMother.random(
+          id: 'note-3',
+          title: 'Groceries',
+          body: '- [ ] saf**fron**',
+        ),
+      ),
+      build: () => SearchStateService(readService, noteReadService),
+      act: (service) => service.onQueryChanged('saffron'),
+      wait: searchDebounce + const Duration(milliseconds: 50),
+      verify: (service) {
+        final state = service.state as SearchLoaded;
+        expect(state.notes.map((note) => note.id), ['note-3']);
+      },
+    );
+
+    blocTest<SearchStateService, SearchState>(
       'a note matching only by title is found',
       build: () => SearchStateService(readService, noteReadService),
       act: (service) => service.onQueryChanged('paella'),

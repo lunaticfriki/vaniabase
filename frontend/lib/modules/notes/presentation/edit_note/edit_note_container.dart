@@ -7,6 +7,7 @@ import 'package:frontend/modules/notes/application/note/note_write_service.dart'
 import 'package:frontend/modules/notes/application/notes_browser/notes_browser_state_service.dart';
 import 'package:frontend/modules/notes/application/shared/format_note_date_util.dart';
 import 'package:frontend/modules/notes/presentation/note_form/note_form_view.dart';
+import 'package:frontend/shared/rich_text_editor/rich_text_editor.dart';
 import 'package:go_router/go_router.dart';
 
 /// `/notes/:id`: the note, open for editing (read-only while locked). The
@@ -75,6 +76,7 @@ class _EditNoteContainerState extends State<EditNoteContainer> {
             BlocBuilder<NotesBrowserStateService, NotesBrowserState>(
               builder: (context, browser) => NoteFormView(
                 submitLabel: 'Save',
+                editor: getIt<RichTextEditor>(),
                 subtitle: formatNoteDateUtil(note.updatedAt),
                 folders: browser is NotesBrowserLoaded ? browser.folders : [],
                 initial: NoteFormInitialValues(

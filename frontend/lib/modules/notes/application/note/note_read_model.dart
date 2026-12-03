@@ -1,3 +1,5 @@
+import 'package:frontend/shared/rich_text_editor/rich_text_plain_text_util.dart';
+
 class NoteReadModel {
   const NoteReadModel({
     required this.id,
@@ -27,9 +29,9 @@ class NoteReadModel {
   final DateTime createdAt;
   final DateTime updatedAt;
 
-  /// First non-empty line of the body, for list previews.
+  /// First non-empty line of the body, as plain text, for list previews.
   String get preview {
-    for (final line in body.split('\n')) {
+    for (final line in richTextPlainTextUtil(body).split('\n')) {
       final trimmed = line.trim();
       if (trimmed.isNotEmpty) return trimmed;
     }

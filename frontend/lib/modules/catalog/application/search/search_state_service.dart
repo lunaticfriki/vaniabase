@@ -6,6 +6,7 @@ import 'package:frontend/modules/catalog/application/item/item_read_model.dart';
 import 'package:frontend/modules/catalog/application/item/item_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
+import 'package:frontend/shared/rich_text_editor/rich_text_plain_text_util.dart';
 
 const searchDebounce = Duration(milliseconds: 300);
 
@@ -91,7 +92,10 @@ class SearchStateService extends Cubit<SearchState> {
           .where((item) => term.matchesAny(_searchableFields(item)))
           .toList();
       final noteMatches = _notes
-          .where((note) => term.matchesAny([note.title, note.body]))
+          .where(
+            (note) =>
+                term.matchesAny([note.title, richTextPlainTextUtil(note.body)]),
+          )
           .toList();
       emit(SearchLoaded(query, matches, notes: noteMatches));
     } catch (error) {

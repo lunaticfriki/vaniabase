@@ -5,6 +5,7 @@ import 'package:frontend/modules/notes/application/note/add_note_state_service.d
 import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 import 'package:frontend/modules/notes/application/notes_browser/notes_browser_state_service.dart';
 import 'package:frontend/modules/notes/presentation/note_form/note_form_view.dart';
+import 'package:frontend/shared/rich_text_editor/rich_text_editor.dart';
 import 'package:go_router/go_router.dart';
 
 /// `/notes/new?folder=<id>`. The folder list comes from the
@@ -56,6 +57,7 @@ class _AddNoteContainerState extends State<AddNoteContainer> {
                 NotesBrowserLoaded(:final folders) => NoteFormView(
                   formTitle: 'New note',
                   submitLabel: 'Create note',
+                  editor: getIt<RichTextEditor>(),
                   folders: folders,
                   initial: NoteFormInitialValues(
                     folderId:

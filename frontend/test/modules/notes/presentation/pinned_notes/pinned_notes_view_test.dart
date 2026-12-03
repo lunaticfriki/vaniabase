@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frontend/modules/notes/presentation/note_tile_view.dart';
+import 'package:frontend/modules/notes/presentation/note_card_view.dart';
 import 'package:frontend/modules/notes/presentation/pinned_notes/pinned_notes_view.dart';
 
 import '../../application/note/note_read_model_mother.dart';
 
 void main() {
   group('PinnedNotesView', () {
-    testWidgets('lists the pinned notes, each with an unpin button', (
+    testWidgets('shows the pinned notes as cards, each with an unpin button', (
       tester,
     ) async {
       String? unpinned;
@@ -28,7 +28,7 @@ void main() {
 
       expect(find.text(pinnedNotesTitle), findsOneWidget);
       expect(find.text('2 notes'), findsOneWidget);
-      expect(find.byType(NoteTileView), findsNWidgets(2));
+      expect(find.byType(NoteCardView), findsNWidgets(2));
       expect(find.byTooltip('Unpin'), findsNWidgets(2));
       await tester.tap(find.byKey(const ValueKey('pin-b')));
 
