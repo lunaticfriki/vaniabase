@@ -10,6 +10,9 @@ objects, private constructors, ports), see
 [01-domain-layer.md](01-domain-layer.md). This document is about what's
 actually modeled and why, not how DDD is applied mechanically.
 
+The code carries no comments (a project rule), so this document is where
+each rule's intent is written down.
+
 ## Catalog — what vaniabase is for
 
 The pitch: **one private place to track everything you own or want to
@@ -183,6 +186,8 @@ orders by.
 Repository ports: `NoteFolderRepository`
 (`modules/notes/domain/repositories/note_folder_repository.dart`) and
 `NoteRepository` (`modules/notes/domain/repositories/note_repository.dart`).
+`NoteRepository.listByOwner(ownerId, folderId:)` returns the owner's
+notes (optionally only one folder's), most recently updated first.
 
 ## Shared building blocks
 
