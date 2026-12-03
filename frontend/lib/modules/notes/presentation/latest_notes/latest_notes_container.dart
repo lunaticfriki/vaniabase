@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:frontend/composition_root.dart';
+import 'package:frontend/modules/notes/application/latest_notes/latest_notes_state_service.dart';
+import 'package:frontend/modules/notes/application/note/note_read_model.dart';
+import 'package:frontend/modules/notes/application/note/note_read_service.dart';
+import 'package:frontend/modules/notes/presentation/latest_notes/latest_notes_view.dart';
+import 'package:go_router/go_router.dart';
+
+/// Self-contained "Latest notes" section, embedded in the home page.
+class LatestNotesContainer extends StatefulWidget {
+  const LatestNotesContainer({super.key});
+
+  @override
+  State<LatestNotesContainer> createState() => _LatestNotesContainerState();
+}
+
+class _LatestNotesContainerState extends State<LatestNotesContainer> {
+  late final LatestNotesStateService _stateService;
+
+  @override
+  void initState() {
+    super.initState();
+    _stateService = LatestNotesStateService(getIt<NoteReadService>());
+  }
+
+  @override
+  void dispose() {
+    _stateService.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    void onNoteTap(NoteReadModel note) => context.push('/notes/${note.id}');
+    void onSeeAll() => context.go('/notes');
+
+    return BlocProvider.value(
+      value: _stateService,
+      child: BlocBuilder<LatestNotesStateService, LatestNotesState>(
+        builder: (context, state) => switch (state) {
+          LatestNotesLoading() => LatestNotesView.loading(
+            onNoteTap: onNoteTap,
+            onSeeAll: onSeeAll,
+          ),
+          LatestNotesError(:final message) => LatestNotesView.error(
+            message,
+            onNoteTap: onNoteTap,
+            onSeeAll: onSeeAll,
+          ),
+          LatestNotesLoaded(:final notes) => LatestNotesView(
+            notes: notes,
+            onNoteTap: onNoteTap,
+            onSeeAll: onSeeAll,
+          ),
+        },
+      ),
+    );
+  }
+}

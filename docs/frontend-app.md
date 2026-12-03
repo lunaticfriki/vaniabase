@@ -20,7 +20,7 @@ screen on-screen.
 |---|---|---|
 | `/login` | Sign in with email + password | no |
 | `/signup` | Register (email, username, password) | no |
-| `/` | Home — a preview of recently added items | yes |
+| `/` | Home: a compact preview of recently added items, plus the latest notes | yes |
 | `/items` | The full catalog, paginated, sortable | yes |
 | `/completed` | Items marked completed (reuses `/items`'s list view) | yes |
 | `/items/new` | Add an item | yes |
@@ -37,6 +37,8 @@ screen on-screen.
 | `/languages` | Languages, browsable by first letter | yes |
 | `/publishers` | Publishers, browsable by first letter | yes |
 | `/search` | Debounced text search across the catalog | yes |
+| `/notes` | Notes browser: folders, and the notes of the selected one (`?folder=<id>` preselects) | yes |
+| `/notes/:id` | Note detail | yes |
 
 All of the above except `/login` and `/signup` share a persistent shell
 (`AppShellView`): a header with links to each page, a search button
@@ -58,6 +60,20 @@ rest of the nav (wrapped in a `SingleChildScrollView` so the row degrades
 to a horizontal scroll instead of overflowing as pages are added, rather
 than requiring the wide-screen icon row to keep shrinking). `/login` and
 `/signup` render standalone, outside the shell.
+
+Navigation is grouped by module so it stays readable as modules are
+added (`app_header_view.dart`):
+
+- **Database** groups every catalog page: complete collection, completed,
+  categories, formats, tags, topics, authors, languages, publishers, add
+  item and import. On wide screens it's a single dropdown button
+  (`_DatabaseMenuButton`). In the narrow hamburger menu it's a "Database"
+  heading with those pages under it.
+- **Other modules** (currently just **Notes**) follow as their own entries:
+  an icon right after the Database dropdown on wide screens, and below a
+  divider in the narrow menu.
+- Theme, accent colour and log out come last, as before. Search stays
+  pinned in the header.
 
 ### Signing in and up
 
@@ -107,6 +123,52 @@ client-side over whatever the stream last delivered, since the client SDK
 has no server-side `offset()`, sort-by-derived-field, or grouping
 support.
 
+### Notes
+
+The `notes` module (`frontend/lib/modules/notes/`) reads two Firestore
+collections, `note_folders` and `notes`, through
+`FirestoreNoteRepository`, which implements both `NoteFolderReadService`
+and `NoteReadService`.
+
+Both notes routes, `/notes` and `/notes/:id`, sit inside a nested
+`ShellRoute` whose layout is `NotesShellContainer`
+(`modules/notes/presentation/notes_shell/notes_shell_container.dart`). It
+owns a single `NotesBrowserStateService` for both routes. That service
+watches the user's folders (sorted by name client-side, so no composite
+index is needed), selects the requested folder (`?folder=`) or the first
+one, and watches that folder's notes, pinned first and then most
+recently updated. On `/notes/:id`, `showNote` looks up the note and
+selects its folder.
+
+- **Wide screens** (≥ `notesBrowserWideBreakpoint`, 700px): the layout
+  draws the folder sidebar (`NoteFolderSidebarView`) next to the current
+  route. The sidebar stays mounted when you open a note, so only the
+  right pane changes: the folder's notes on `/notes`, the note on
+  `/notes/:id`. Both fill that pane, left-aligned with the same 16px
+  padding, so an open note sits right next to the sidebar, exactly where
+  the notes list was (`NoteDetailView` has no centred max-width column).
+  Clicking a folder goes to `/notes?folder=<id>`.
+- **Narrow screens**: no sidebar. `/notes` shows folder chips above the
+  notes, and an open note is full screen.
+
+`NotesBrowserContainer` (`/notes`) doesn't create its own state; it reads
+the layout's service. The sidebar is its own `Material` and draws its
+folder rows directly (`_FolderRow` in `note_folder_sidebar_view.dart`),
+not as `ListTile`s. A `ListTile` paints its highlight on the nearest ancestor
+`Material`, the app shell's, and in the running desktop app that left
+the selected highlight visible but the sidebar text missing.
+
+Home's "Latest notes" section is `LatestNotesContainer`, which shows the
+5 most recently updated notes across all folders. Its title and "See
+all" link are always visible (`LatestNotesView`): a spinner while
+loading, the error message on failure (for example, while a Firestore
+index is still building), "No notes yet." when empty. The catalog module
+doesn't import it: `app_router.dart` hands it to `HomeContainer` through
+`extraSections`, so the router stays the only place that composes
+modules. The mappers tolerate documents created by hand in the Firebase
+console (missing `body`/`pinned`, or dates stored as strings).
+Notes are read-only in the app for now.
+
 ### Home vs. "All items" vs. "Completed"
 
 Home shows the 10 most-recently-added items (`homeItemCount` in
@@ -135,13 +197,26 @@ items with the same `ResponsiveItemGrid`
 (`shared/layout/responsive_item_grid.dart`): centered, targeting 5
 columns by default so a 10-item page reads as two clean rows on a wide
 screen, narrowing to fewer, wider columns (and more rows) on small
-screens. Home additionally centers that grid vertically in the available
-space when there are only a few items, rather than pinning it to the top
-of an otherwise empty page. Tapping a card on any of these pages opens
+screens. Tapping a card on any of these pages opens
 `/items/:id`. A floating **Add item** button (see "Pages and navigation"
 above) is the primary way to reach `/items/new` from any of them.
 
-Home and every `ItemListView`-backed page also carry an independent
+Home's items section is titled "Latest items". Every home section (the
+two titles, the items and "Latest notes") shares one centred column, at
+most `HomeView.contentMaxWidth` (1100px) wide, so the titles always start
+at the same left edge. Home lays its items out
+differently, because it's a preview page
+with other sections below it ("Latest notes"), so it's kept compact
+(`HomeView`, `modules/catalog/presentation/home/home_view.dart`):
+
+- **Desktop** (width ≥ `itemViewModeWideBreakpoint`): a single row of
+  small cards (110-140px wide), left-aligned under the title. Only as
+  many of the 10 items as fit the column are shown, so the row never
+  wraps.
+- **Mobile**: always the dense, image-only `grid` layout. Home has no
+  view-mode toggle.
+
+Every `ItemListView`-backed page carries an independent
 **view mode** toggle (`ItemViewModeToggle`,
 `shared/layout/item_view_mode_toggle.dart`) next to the page title:
 `list` (one item per row, `ResponsiveItemGrid.targetColumns = 1` with a
@@ -149,11 +224,10 @@ wider `maxItemWidth`), `twoColumns` (2 per row), or `grid` (the default
 auto-fit-up-to-5 layout). Each is backed by its own
 `ItemViewModeStateService`, a small `Cubit<ItemViewMode>` that persists
 its choice to `shared_preferences` under a page-specific key
-(`home_view_mode` for `/`, `item_list_view_mode` shared by `/items` and
-everything built on `ItemListContainer` — `/completed`,
-`/categories/:category`, `/formats/:format`) — so Home and the rest of
-the catalog can be browsed in different layouts at the same time, each
-remembered independently across reloads.
+(`item_list_view_mode` shared by `/items` and everything built on
+`ItemListContainer` — `/completed`, `/categories/:category`,
+`/formats/:format`; search and the paginated browse pages keep their
+own), each remembered independently across reloads.
 
 ### Sorting
 
@@ -402,8 +476,9 @@ redirect decision, rather than flashing `/login` first.
   layer, in `shared/`: `SessionStateService` (who's signed in),
   `ThemeStateService` (light/dark/system), and `ItemViewModeStateService`
   (list/two-columns/grid — instantiated once per page rather than as a
-  single app-wide singleton, so Home and the item-list pages each keep
-  their own choice). Each is
+  single app-wide singleton, so each list page keeps its own choice).
+  The notes module adds `NotesBrowserStateService`,
+  `NoteDetailStateService` and `LatestNotesStateService`. Each is
   implemented as a `Cubit<State>` (the sealed state classes live
   alongside their service in the same file, not split out separately),
   but named/placed to say what it *is* (application's reactive state

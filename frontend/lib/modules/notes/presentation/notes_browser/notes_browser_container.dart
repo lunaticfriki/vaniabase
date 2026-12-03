@@ -1,0 +1,31 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:frontend/modules/notes/application/notes_browser/notes_browser_state_service.dart';
+import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_view.dart';
+import 'package:go_router/go_router.dart';
+
+/// `/notes`: the selected folder's notes. Its state service is provided by
+/// NotesShellContainer, which wraps every notes route.
+class NotesBrowserContainer extends StatelessWidget {
+  const NotesBrowserContainer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<NotesBrowserStateService, NotesBrowserState>(
+      builder: (context, state) => switch (state) {
+        NotesBrowserLoading() => const Center(
+          child: CircularProgressIndicator(),
+        ),
+        NotesBrowserError(:final message) => Center(child: Text(message)),
+        NotesBrowserLoaded() => NotesBrowserView(
+          folders: state.folders,
+          selectedFolderId: state.selectedFolderId,
+          notes: state.notes,
+          notesLoading: state.notesLoading,
+          onFolderSelected: (id) => context.go('/notes?folder=$id'),
+          onNoteTap: (note) => context.push('/notes/${note.id}'),
+        ),
+      },
+    );
+  }
+}

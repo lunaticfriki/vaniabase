@@ -1,0 +1,49 @@
+import 'dart:async';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:frontend/modules/notes/application/note/note_read_model.dart';
+import 'package:frontend/modules/notes/application/note/note_read_service.dart';
+
+const latestNotesCount = 5;
+
+sealed class LatestNotesState {
+  const LatestNotesState();
+}
+
+class LatestNotesLoading extends LatestNotesState {
+  const LatestNotesLoading();
+}
+
+class LatestNotesLoaded extends LatestNotesState {
+  const LatestNotesLoaded(this.notes);
+
+  final List<NoteReadModel> notes;
+}
+
+class LatestNotesError extends LatestNotesState {
+  const LatestNotesError(this.message);
+
+  final String message;
+}
+
+class LatestNotesStateService extends Cubit<LatestNotesState> {
+  LatestNotesStateService(this._readService)
+    : super(const LatestNotesLoading()) {
+    _subscription = _readService
+        .watchAll(limit: latestNotesCount)
+        .listen(
+          (notes) =>
+              emit(LatestNotesLoaded(notes.take(latestNotesCount).toList())),
+          onError: (Object error) => emit(LatestNotesError(error.toString())),
+        );
+  }
+
+  final NoteReadService _readService;
+  late final StreamSubscription<List<NoteReadModel>> _subscription;
+
+  @override
+  Future<void> close() {
+    _subscription.cancel();
+    return super.close();
+  }
+}

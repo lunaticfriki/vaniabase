@@ -8,5 +8,17 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.auth.uid == request.resource.data.owner_id;
     }
+    match /note_folders/{folderId} {
+      allow read, update, delete: if request.auth != null
+        && request.auth.uid == resource.data.owner_id;
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.owner_id;
+    }
+    match /notes/{noteId} {
+      allow read, update, delete: if request.auth != null
+        && request.auth.uid == resource.data.owner_id;
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.owner_id;
+    }
   }
 }

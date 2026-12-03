@@ -7,10 +7,12 @@ import 'package:frontend/shared/theme/theme_state_service.dart';
 import 'package:pixelarticons/pixel.dart';
 
 const navWideBreakpoint = 640.0;
+const databaseSectionLabel = 'Database';
 
 Future<void> _showResponsiveMenu(
   BuildContext context, {
-  required List<_NavItem> navItems,
+  required List<_NavItem> databaseItems,
+  required List<_NavItem> moduleItems,
   required String? greetingName,
   required ThemeMode themeMode,
   required ValueChanged<ThemeMode> onThemeChanged,
@@ -36,19 +38,13 @@ Future<void> _showResponsiveMenu(
         ),
         const PopupMenuDivider(),
       ],
-      for (final item in navItems)
-        PopupMenuItem<VoidCallback>(
-          value: item.onTap,
-          child: Row(
-            children: [
-              Icon(item.icon, size: 20),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Text(item.label, overflow: TextOverflow.ellipsis),
-              ),
-            ],
-          ),
-        ),
+      PopupMenuItem<VoidCallback>(
+        enabled: false,
+        child: _SectionLabel(databaseSectionLabel),
+      ),
+      for (final item in databaseItems) _navMenuItem(item),
+      const PopupMenuDivider(),
+      for (final item in moduleItems) _navMenuItem(item),
       const PopupMenuDivider(),
       for (final mode in ThemeMode.values)
         PopupMenuItem<VoidCallback>(
@@ -100,6 +96,75 @@ Future<void> _showResponsiveMenu(
     ],
   );
   onTap?.call();
+}
+
+PopupMenuItem<VoidCallback> _navMenuItem(_NavItem item) {
+  return PopupMenuItem<VoidCallback>(
+    value: item.onTap,
+    child: Row(
+      children: [
+        Icon(item.icon, size: 20),
+        const SizedBox(width: 12),
+        Flexible(child: Text(item.label, overflow: TextOverflow.ellipsis)),
+      ],
+    ),
+  );
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Icon(Pixel.server, size: 20, color: theme.colorScheme.primary),
+        const SizedBox(width: 12),
+        Text(
+          label,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: theme.colorScheme.primary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Wide-screen "Database" dropdown: every catalog page, grouped so the
+/// header reads as modules (Database, Notes, ...) rather than one long row.
+class _DatabaseMenuButton extends StatelessWidget {
+  const _DatabaseMenuButton({required this.items});
+
+  final List<_NavItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<VoidCallback>(
+      tooltip: databaseSectionLabel,
+      onSelected: (onTap) => onTap(),
+      itemBuilder: (context) => [for (final item in items) _navMenuItem(item)],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Pixel.server),
+            const SizedBox(width: 6),
+            Text(
+              databaseSectionLabel,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const Icon(Pixel.chevrondown, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 IconData _themeModeIcon(ThemeMode mode) => switch (mode) {
@@ -196,6 +261,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
     required this.onNavigateSearch,
     required this.onNavigateAddItem,
     required this.onNavigateImport,
+    required this.onNavigateNotes,
     required this.onLogout,
     super.key,
   });
@@ -213,6 +279,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onNavigateSearch;
   final VoidCallback onNavigateAddItem;
   final VoidCallback onNavigateImport;
+  final VoidCallback onNavigateNotes;
   final VoidCallback onLogout;
 
   @override
@@ -240,7 +307,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
     void onAccentChanged(AppAccentColor color) =>
         context.read<AccentColorStateService>().setColor(color);
 
-    final navItems = [
+    final databaseItems = [
       _NavItem(
         label: 'Complete collection',
         icon: Pixel.grid,
@@ -281,6 +348,9 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
       ),
       _NavItem(label: 'Import', icon: Pixel.upload, onTap: onNavigateImport),
     ];
+    final moduleItems = [
+      _NavItem(label: 'Notes', icon: Pixel.notes, onTap: onNavigateNotes),
+    ];
 
     return AppBar(
       title: InkWell(
@@ -319,7 +389,8 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        for (final item in navItems)
+                        _DatabaseMenuButton(items: databaseItems),
+                        for (final item in moduleItems)
                           IconButton(
                             onPressed: item.onTap,
                             icon: Icon(item.icon),
@@ -376,7 +447,8 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
                     tooltip: 'Menu',
                     onPressed: () => _showResponsiveMenu(
                       context,
-                      navItems: navItems,
+                      databaseItems: databaseItems,
+                      moduleItems: moduleItems,
                       greetingName: greetingName,
                       themeMode: themeMode,
                       onThemeChanged: onThemeChanged,

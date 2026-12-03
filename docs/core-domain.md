@@ -140,6 +140,36 @@ token at login, so an app wouldn't need to ask for a password again every
 domain modeling for a self-issued session, should the project ever need
 one again.
 
+## Notes — folders of free-form notes
+
+The third bounded context, modeled on Apple Notes: a user keeps notes,
+and every note lives in exactly one folder. Two entities, stored as two
+flat Firestore collections (`note_folders`, `notes`) rather than notes
+nested inside their folder, so a note can move between folders by
+changing one field, "latest notes across all folders" is a single query,
+and no document grows without bound.
+
+**NoteFolder** (`modules/notes/domain/entities/note_folder.dart`) — an
+owner and a **FolderName** (1-100 characters, trimmed). `rename()` is the
+only mutation. Folder names are meant to be unique per user, but that is
+a check for the application layer (Firestore can't enforce uniqueness),
+not something the entity can guarantee on its own.
+
+**Note** (`modules/notes/domain/entities/note.dart`) — an owner, the
+`NoteFolderId` it belongs to, a **NoteTitle** (1-200 characters), a
+**NoteBody** (up to 100,000 characters, empty allowed via
+`NoteBody.empty()`) and a `pinned` flag. Behaviour:
+
+- `update(title:, body:)` changes only what is given.
+- `moveTo(folderId)` re-files the note; moving to the folder it is
+  already in is a no-op, so it doesn't bump `updatedAt`.
+- `pin()` / `unpin()` are idempotent for the same reason.
+
+Every mutation bumps `updatedAt`, which is what "latest notes" orders by.
+Repository ports: `NoteFolderRepository`
+(`modules/notes/domain/repositories/note_folder_repository.dart`) and
+`NoteRepository` (`modules/notes/domain/repositories/note_repository.dart`).
+
 ## Shared building blocks
 
 `shared/` holds the handful of concepts that don't belong to either

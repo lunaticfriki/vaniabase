@@ -31,7 +31,7 @@ void main() {
     accentColor = AccentColorStateService(preferences);
   });
 
-  Widget buildApp() {
+  Widget buildApp({VoidCallback? onNavigateTags}) {
     return MultiBlocProvider(
       providers: [
         BlocProvider.value(value: session),
@@ -46,7 +46,7 @@ void main() {
             onNavigateCompleted: () {},
             onNavigateCategories: () {},
             onNavigateFormats: () {},
-            onNavigateTags: () {},
+            onNavigateTags: onNavigateTags ?? () {},
             onNavigateTopics: () {},
             onNavigateAuthors: () {},
             onNavigateLanguages: () {},
@@ -54,6 +54,7 @@ void main() {
             onNavigateSearch: () {},
             onNavigateAddItem: () {},
             onNavigateImport: () {},
+            onNavigateNotes: () {},
             onLogout: () {},
           ),
         ),
@@ -62,7 +63,8 @@ void main() {
   }
 
   testWidgets(
-    'wide screen: nav options render inline with icons, no hamburger',
+    'wide screen: catalog pages are grouped under a Database dropdown, '
+    'followed by the Notes module icon, no hamburger',
     (tester) async {
       tester.view.physicalSize = const Size(1024, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -72,16 +74,66 @@ void main() {
       await tester.pumpWidget(buildApp());
       await tester.pumpAndSettle();
 
-      expect(find.text('Complete collection'), findsNothing);
-      expect(find.widgetWithIcon(IconButton, Pixel.grid), findsOneWidget);
-      expect(find.widgetWithIcon(IconButton, Pixel.bookmarks), findsOneWidget);
-      expect(find.widgetWithIcon(IconButton, Pixel.cardstack), findsOneWidget);
-      expect(find.widgetWithIcon(IconButton, Pixel.label), findsOneWidget);
+      expect(find.text('Database'), findsOneWidget);
+      expect(find.widgetWithIcon(IconButton, Pixel.notes), findsOneWidget);
       expect(find.widgetWithIcon(IconButton, Pixel.search), findsOneWidget);
-      expect(find.widgetWithIcon(IconButton, Pixel.fileplus), findsOneWidget);
+      // Catalog pages are no longer inline icons.
+      expect(find.widgetWithIcon(IconButton, Pixel.grid), findsNothing);
+      expect(find.widgetWithIcon(IconButton, Pixel.fileplus), findsNothing);
       expect(find.byIcon(Pixel.menu), findsNothing);
+
+      // Notes sits right after the Database dropdown.
+      expect(
+        tester.getTopLeft(find.byIcon(Pixel.notes)).dx,
+        greaterThan(tester.getTopLeft(find.text('Database')).dx),
+      );
+
+      await tester.tap(find.text('Database'));
+      await tester.pumpAndSettle();
+
+      for (final label in [
+        'Complete collection',
+        'Completed',
+        'Categories',
+        'Formats',
+        'Tags',
+        'Topics',
+        'Authors',
+        'Languages',
+        'Publishers',
+        'Add item',
+        'Import',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(
+        find.text('Notes'),
+        findsNothing,
+        reason: 'Notes is its own module',
+      );
     },
   );
+
+  testWidgets('wide screen: picking a Database entry navigates there', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var navigatedToTags = false;
+
+    await tester.pumpWidget(
+      buildApp(onNavigateTags: () => navigatedToTags = true),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Database'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tags'));
+    await tester.pumpAndSettle();
+
+    expect(navigatedToTags, isTrue);
+  });
 
   testWidgets('narrow screen: nav options collapse into a hamburger menu', (
     tester,
@@ -103,8 +155,15 @@ void main() {
     await tester.tap(find.byIcon(Pixel.menu));
     await tester.pumpAndSettle();
 
+    expect(find.text('Database'), findsOneWidget);
     expect(find.text('Complete collection'), findsOneWidget);
     expect(find.text('Add item'), findsOneWidget);
+    expect(find.text('Notes'), findsOneWidget);
+    // The Database section comes before the Notes module.
+    expect(
+      tester.getTopLeft(find.text('Notes')).dy,
+      greaterThan(tester.getTopLeft(find.text('Import')).dy),
+    );
     // Theme options live inside the menu on narrow screens.
     expect(find.text('Dark'), findsOneWidget);
     // Not authenticated in this test, so no logout entry.
@@ -136,6 +195,7 @@ void main() {
               onNavigateSearch: () {},
               onNavigateAddItem: () {},
               onNavigateImport: () {},
+              onNavigateNotes: () {},
               onLogout: () {},
             ),
           ),
@@ -185,6 +245,7 @@ void main() {
             onNavigateSearch: () {},
             onNavigateAddItem: () {},
             onNavigateImport: () {},
+            onNavigateNotes: () {},
             onLogout: () {},
           ),
         ),

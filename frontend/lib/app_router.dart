@@ -15,6 +15,10 @@ import 'package:frontend/modules/catalog/presentation/tags/tags_container.dart';
 import 'package:frontend/modules/catalog/presentation/topics/topics_container.dart';
 import 'package:frontend/modules/identity/presentation/login/login_container.dart';
 import 'package:frontend/modules/identity/presentation/signup/signup_container.dart';
+import 'package:frontend/modules/notes/presentation/latest_notes/latest_notes_container.dart';
+import 'package:frontend/modules/notes/presentation/note_detail/note_detail_container.dart';
+import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_container.dart';
+import 'package:frontend/modules/notes/presentation/notes_shell/notes_shell_container.dart';
 import 'package:frontend/shared/layout/app_shell_view.dart';
 import 'package:frontend/shared/routing/go_router_refresh_stream.dart';
 import 'package:frontend/shared/session/session_state_service.dart';
@@ -66,8 +70,33 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
         routes: [
           GoRoute(
             path: '/',
-            pageBuilder: (context, state) =>
-                _fastPage(state, const HomeContainer()),
+            pageBuilder: (context, state) => _fastPage(
+              state,
+              // The router is the composition point: catalog's home
+              // hosts other modules' sections without importing them.
+              const HomeContainer(extraSections: [LatestNotesContainer()]),
+            ),
+          ),
+          ShellRoute(
+            builder: (context, state, child) => NotesShellContainer(
+              folderId: state.uri.queryParameters['folder'],
+              noteId: state.pathParameters['id'],
+              child: child,
+            ),
+            routes: [
+              GoRoute(
+                path: '/notes',
+                pageBuilder: (context, state) =>
+                    _fastPage(state, const NotesBrowserContainer()),
+              ),
+              GoRoute(
+                path: '/notes/:id',
+                pageBuilder: (context, state) => _fastPage(
+                  state,
+                  NoteDetailContainer(noteId: state.pathParameters['id']!),
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: '/items',

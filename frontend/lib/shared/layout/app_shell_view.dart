@@ -11,6 +11,8 @@ const _addItemFabHiddenRoutes = {
   '/items/:id/edit',
   '/items/new',
   '/items/import',
+  '/notes',
+  '/notes/:id',
 };
 
 class AppShellView extends StatelessWidget {
@@ -43,6 +45,7 @@ class AppShellView extends StatelessWidget {
               onNavigateSearch: () => context.go('/search'),
               onNavigateAddItem: () => context.go('/items/new'),
               onNavigateImport: () => context.go('/items/import'),
+              onNavigateNotes: () => context.go('/notes'),
               onLogout: () async {
                 await context.read<SessionStateService>().clear();
                 if (context.mounted) context.go('/login');

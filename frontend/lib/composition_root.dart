@@ -9,6 +9,9 @@ import 'package:frontend/modules/identity/application/identity_write_service.dar
 import 'package:frontend/modules/identity/application/remembered_accounts_repository.dart';
 import 'package:frontend/modules/identity/infrastructure/firebase_identity_repository.dart';
 import 'package:frontend/modules/identity/infrastructure/local_remembered_accounts_repository.dart';
+import 'package:frontend/modules/notes/application/folder/note_folder_read_service.dart';
+import 'package:frontend/modules/notes/application/note/note_read_service.dart';
+import 'package:frontend/modules/notes/infrastructure/firestore_note_repository.dart';
 import 'package:frontend/shared/session/session_state_service.dart';
 import 'package:frontend/shared/theme/accent_color_state_service.dart';
 import 'package:frontend/shared/theme/theme_state_service.dart';
@@ -70,5 +73,18 @@ Future<void> configureDependencies() async {
   );
   getIt.registerFactory<ItemWriteService>(
     () => getIt<FirestoreItemRepository>(),
+  );
+
+  getIt.registerLazySingleton<FirestoreNoteRepository>(
+    () => FirestoreNoteRepository(
+      getIt<FirebaseFirestore>(),
+      getIt<FirebaseAuth>(),
+    ),
+  );
+  getIt.registerFactory<NoteReadService>(
+    () => getIt<FirestoreNoteRepository>(),
+  );
+  getIt.registerFactory<NoteFolderReadService>(
+    () => getIt<FirestoreNoteRepository>(),
   );
 }

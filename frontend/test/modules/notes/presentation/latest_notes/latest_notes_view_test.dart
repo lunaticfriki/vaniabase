@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend/modules/notes/presentation/latest_notes/latest_notes_view.dart';
+import 'package:frontend/modules/notes/presentation/note_tile_view.dart';
+
+import '../../application/note/note_read_model_mother.dart';
+
+void main() {
+  Future<void> pump(WidgetTester tester, Widget view) =>
+      tester.pumpWidget(MaterialApp(home: Scaffold(body: view)));
+
+  group('LatestNotesView', () {
+    testWidgets('shows the title and a spinner while loading', (tester) async {
+      await pump(
+        tester,
+        LatestNotesView.loading(onNoteTap: (_) {}, onSeeAll: () {}),
+      );
+
+      expect(find.text(latestNotesTitle), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+
+    testWidgets('shows the title and the message on error', (tester) async {
+      await pump(
+        tester,
+        LatestNotesView.error(
+          'The query requires an index',
+          onNoteTap: (_) {},
+          onSeeAll: () {},
+        ),
+      );
+
+      expect(find.text(latestNotesTitle), findsOneWidget);
+      expect(find.text('The query requires an index'), findsOneWidget);
+    });
+
+    testWidgets('shows the title and an empty message with no notes', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        LatestNotesView(notes: const [], onNoteTap: (_) {}, onSeeAll: () {}),
+      );
+
+      expect(find.text(latestNotesTitle), findsOneWidget);
+      expect(find.text('No notes yet.'), findsOneWidget);
+    });
+
+    testWidgets('lists the notes and wires taps and See all', (tester) async {
+      final notes = NoteReadModelMother.list(3);
+      String? tapped;
+      var seeAll = false;
+      await pump(
+        tester,
+        LatestNotesView(
+          notes: notes,
+          onNoteTap: (note) => tapped = note.id,
+          onSeeAll: () => seeAll = true,
+        ),
+      );
+
+      expect(find.byType(NoteTileView), findsNWidgets(3));
+      await tester.tap(find.text('Note 1'));
+      expect(tapped, notes[1].id);
+      await tester.tap(find.text('See all'));
+      expect(seeAll, isTrue);
+    });
+  });
+}
