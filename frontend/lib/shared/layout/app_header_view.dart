@@ -10,9 +10,6 @@ const navWideBreakpoint = 640.0;
 const databaseSectionLabel = 'Database';
 const notesSectionLabel = 'Notes';
 
-/// How far a module's links sit inside it in the narrow menu: the width of
-/// a row's icon plus its gap, so the links' icons line up under the
-/// module's name.
 const navSubItemIndent = 32.0;
 
 Future<void> _showResponsiveMenu(
@@ -43,9 +40,6 @@ Future<void> _showResponsiveMenu(
         ),
         const PopupMenuDivider(),
       ],
-      // Modules are top-level rows, all aligned: each opens its home (the
-      // complete collection, all notes), and its pages are listed indented
-      // underneath.
       for (final (index, module) in modules.indexed) ...[
         if (index > 0) const PopupMenuDivider(),
         _moduleMenuItem(module.home),
@@ -121,8 +115,6 @@ PopupMenuItem<VoidCallback> _navMenuItem(_NavItem item, {double indent = 0}) {
   );
 }
 
-/// A module's row in the narrow menu (Database, Notes, ...): tappable,
-/// opening the module's home, and styled as a heading.
 PopupMenuItem<VoidCallback> _moduleMenuItem(_NavItem item) {
   return PopupMenuItem<VoidCallback>(
     value: item.onTap,
@@ -157,8 +149,6 @@ class _ModuleLabel extends StatelessWidget {
   }
 }
 
-/// Wide-screen module dropdown (Database, Notes, ...): the module's pages,
-/// grouped so the header reads as modules rather than one long row.
 class _ModuleMenuButton extends StatelessWidget {
   const _ModuleMenuButton({required this.module});
 
@@ -258,8 +248,6 @@ class _AccentColorSwatch extends StatelessWidget {
   }
 }
 
-/// A header module: [home] is its own row/label (tapping it in the narrow
-/// menu opens the module's home page), [items] its pages.
 class _NavModule {
   const _NavModule({required this.home, required this.items});
 

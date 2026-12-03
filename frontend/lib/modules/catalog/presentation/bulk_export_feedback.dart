@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:frontend/modules/catalog/application/bulk_export/bulk_export_service.dart';
 import 'package:frontend/modules/catalog/application/item/item_read_model.dart';
 
-/// Exports [items] to CSV, showing a snackbar with the outcome. Shared by
-/// every page that offers an "Export" action on its currently displayed list.
 Future<void> exportItemsWithFeedback(
   BuildContext context,
   List<ItemReadModel> items,

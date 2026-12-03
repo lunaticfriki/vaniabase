@@ -4,20 +4,14 @@ import 'package:frontend/shared/layout/responsive_item_grid.dart';
 
 enum ItemViewMode { list, twoColumns, grid }
 
-/// Below this width the view-mode toggle is shown; at or above it every
-/// list always renders as [ItemViewMode.grid] since there's ample room.
 const itemViewModeWideBreakpoint = 640.0;
 
 const _gridMobileTargetColumns = 4;
 const _gridMobileMinItemWidth = 80.0;
 const _gridMobileMaxItemWidth = 130.0;
 
-/// Grid on a narrow/responsive screen: dense, image-only thumbnails capped
-/// at [_gridMobileTargetColumns] per row (4 rows' worth per page).
 const itemViewModeGridMobilePageSize = 20;
 
-/// Grid on a wide/desktop screen: full cards (image + title/author), column
-/// count adapts to the window instead of being capped.
 const itemViewModeGridDesktopMinItemWidth = 140.0;
 const itemViewModeGridDesktopMaxItemWidth = 220.0;
 const itemViewModeGridDesktopRows = 4;
@@ -44,16 +38,9 @@ extension ItemViewModeLayout on ItemViewMode {
       isWide ? itemViewModeGridDesktopMaxItemWidth : _gridMobileMaxItemWidth,
   };
 
-  /// Only the narrow/responsive grid hides title/author to stay dense —
-  /// desktop always shows full card details, same as list/two-columns.
   bool showDetails(bool isWide) => isWide || this != ItemViewMode.grid;
 }
 
-/// The page size that keeps a paginated grid at a consistent number of rows
-/// regardless of how many columns actually fit: a fixed row count on a
-/// narrow/responsive screen (columns are capped there), or
-/// [itemViewModeGridDesktopRows] worth of however many columns fit on a
-/// wide screen. Non-grid modes keep the regular list page size.
 int itemViewModeGridAwarePageSize(BuildContext context, ItemViewMode mode) {
   final isWide = MediaQuery.sizeOf(context).width >= itemViewModeWideBreakpoint;
   final effectiveMode = isWide ? ItemViewMode.grid : mode;

@@ -14,8 +14,6 @@ class NoteMapper {
       body: data['body'] as String? ?? '',
       pinned: data['pinned'] as bool? ?? false,
       locked: data['locked'] as bool? ?? false,
-      // Notes written before free ordering have no position: they keep
-      // newest-first among themselves, as when they were created.
       position:
           (data['position'] as num?)?.toDouble() ??
           Note.topPositionFor(Timestamp.at(createdAt)),

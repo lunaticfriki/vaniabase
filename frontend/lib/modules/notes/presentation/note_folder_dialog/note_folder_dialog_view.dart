@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Name field for creating or renaming a folder. Enter submits.
 class NoteFolderDialogView extends StatefulWidget {
   const NoteFolderDialogView({
     required this.title,

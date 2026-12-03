@@ -25,10 +25,8 @@ class NotesBrowserLoaded extends NotesBrowserState {
 
   final List<NoteFolderReadModel> folders;
 
-  /// Null only when the user has no folders yet.
   final String? selectedFolderId;
 
-  /// Notes of the selected folder, in the order the user arranged them.
   final List<NoteReadModel> notes;
   final bool notesLoading;
 
@@ -80,8 +78,6 @@ class NotesBrowserStateService extends Cubit<NotesBrowserState> {
     _watchSelectedFolder();
   }
 
-  /// Selects the folder of the note being viewed, so the folder list stays
-  /// in sync with the open note. Failures are left to the note page itself.
   Future<void> showNote(String noteId) async {
     _pendingNoteId = noteId;
     try {
@@ -91,22 +87,12 @@ class NotesBrowserStateService extends Cubit<NotesBrowserState> {
       if (note.folderId == _selectedFolderId) return;
       _selectedFolderId = note.folderId;
       if (_folders.isNotEmpty) _watchSelectedFolder();
-    } catch (_) {
-      // The note page shows its own error.
-    }
+    } catch (_) {}
   }
 
-  /// The watched list re-emits on its own (Firestore applies the write
-  /// locally first). Throws when the write fails, for the page to report.
   Future<void> togglePinned(NoteReadModel note) =>
       _noteWriteService.update(id: note.id, pinned: !note.pinned);
 
-  /// Moves the note at [oldIndex] so it ends up at [newIndex] (both in the
-  /// current list, [newIndex] counted after the note is taken out). Shown
-  /// right away; only the moved note's position is written, unless there's
-  /// no room left between its neighbours, then the whole folder is
-  /// renumbered. Throws when the write fails (the watched list then puts
-  /// the notes back), for the page to report.
   Future<void> reorder(int oldIndex, int newIndex) async {
     if (oldIndex == newIndex) return;
     if (oldIndex < 0 || oldIndex >= _notes.length) return;
@@ -172,14 +158,9 @@ class NotesBrowserStateService extends Cubit<NotesBrowserState> {
 
   void _onError(Object error) => emit(NotesBrowserError(error.toString()));
 
-  /// Stable: notes at the same position keep the read service's order.
   static List<NoteReadModel> _byPosition(List<NoteReadModel> notes) =>
       [...notes]..sort((a, b) => a.position.compareTo(b.position));
 
-  /// New positions for [notes] (already in their new order) after the one
-  /// at [index] moved there: halfway between its neighbours, or one step
-  /// past the edge one. When halving no longer gives a distinct number,
-  /// every note is renumbered 0, 1, 2…
   static Map<String, double> _positionsAfterMove(
     List<NoteReadModel> notes,
     int index,

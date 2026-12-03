@@ -24,8 +24,6 @@ class LocalRememberedAccountsRepository
     ];
   }
 
-  // The OS can restore this encrypted value from a backup without restoring
-  // the Keystore key that encrypted it, which makes decryption throw.
   Future<String?> _readPassword(String email) async {
     try {
       return await _secureStorage.read(key: _passwordKey(email));
@@ -53,8 +51,6 @@ class LocalRememberedAccountsRepository
     }
   }
 
-  // A locked or inaccessible keychain must not block login: it only means
-  // "remember me" degrades to not remembering the password.
   Future<void> _writePassword(String email, String password) async {
     try {
       await _secureStorage.write(key: _passwordKey(email), value: password);

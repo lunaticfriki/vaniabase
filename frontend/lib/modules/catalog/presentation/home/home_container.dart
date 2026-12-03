@@ -10,7 +10,6 @@ import 'package:go_router/go_router.dart';
 class HomeContainer extends StatefulWidget {
   const HomeContainer({this.extraSections = const [], super.key});
 
-  /// Sections from other modules, shown below "Latest items".
   final List<Widget> extraSections;
 
   @override

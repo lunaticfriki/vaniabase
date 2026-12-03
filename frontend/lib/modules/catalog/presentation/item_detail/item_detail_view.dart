@@ -133,10 +133,6 @@ class _NarrowItemDetailState extends State<_NarrowItemDetail> {
   @override
   void initState() {
     super.initState();
-    // Rebuilds on every scroll change (not just when the header opacity
-    // crosses a new value) because the sticky-image translate below tracks
-    // the raw offset continuously for the whole hero image height, not just
-    // the short header fade distance.
     _scrollController.addListener(() => setState(() {}));
   }
 
@@ -151,12 +147,6 @@ class _NarrowItemDetailState extends State<_NarrowItemDetail> {
     final colorScheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
-        // The hero image is a normal scrolling child (not a separate Stack
-        // layer) so its taps stay in the same gesture arena as the scroll
-        // drag — a Stack sibling behind the scroll view would never receive
-        // taps, since Scrollable installs an opaque gesture layer across its
-        // whole bounds. It's kept visually "stuck" by translating it by the
-        // current scroll offset while the sheet below scrolls up over it.
         final rawOffset = _scrollController.hasClients
             ? _scrollController.offset
             : 0.0;
@@ -408,8 +398,6 @@ class _ItemHeroImage extends StatelessWidget {
   });
 
   final ItemReadModel item;
-  // The top shade keeps the floating back/edit buttons legible on narrow
-  // screens; the wide layout has no buttons over the image, so it skips it.
   final bool showTopShade;
   final void Function(String author) onAuthorTap;
 

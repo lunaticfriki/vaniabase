@@ -81,16 +81,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Database'), findsOneWidget);
-      // Notes is labelled like Database, not a bare icon.
       expect(find.text('Notes'), findsOneWidget);
       expect(find.widgetWithIcon(IconButton, Pixel.notes), findsNothing);
       expect(find.widgetWithIcon(IconButton, Pixel.search), findsOneWidget);
-      // Catalog pages are no longer inline icons.
       expect(find.widgetWithIcon(IconButton, Pixel.grid), findsNothing);
       expect(find.widgetWithIcon(IconButton, Pixel.fileplus), findsNothing);
       expect(find.byIcon(Pixel.menu), findsNothing);
 
-      // Notes sits right after the Database dropdown.
       expect(
         tester.getTopLeft(find.text('Notes')).dx,
         greaterThan(tester.getTopLeft(find.text('Database')).dx),
@@ -178,7 +175,6 @@ void main() {
     await tester.pumpWidget(buildApp());
     await tester.pumpAndSettle();
 
-    // Search stays pinned in the header, outside the collapsible menu.
     expect(find.widgetWithIcon(IconButton, Pixel.search), findsOneWidget);
     expect(find.byIcon(Pixel.menu), findsOneWidget);
     expect(find.text('Complete collection'), findsNothing);
@@ -191,14 +187,11 @@ void main() {
     expect(find.text('Complete collection'), findsOneWidget);
     expect(find.text('Add item'), findsOneWidget);
     expect(find.text('Notes'), findsOneWidget);
-    // The Database section comes before the Notes module.
     expect(
       tester.getTopLeft(find.text('Notes')).dy,
       greaterThan(tester.getTopLeft(find.text('Import')).dy),
     );
-    // Theme options live inside the menu on narrow screens.
     expect(find.text('Dark'), findsOneWidget);
-    // Not authenticated in this test, so no logout entry.
     expect(find.text('Log out'), findsNothing);
   });
 

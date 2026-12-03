@@ -31,11 +31,9 @@ class DeleteNoteFolderReady extends DeleteNoteFolderState {
     this.error,
   });
 
-  /// Notes currently in the folder.
   final List<NoteReadModel> notes;
   final Set<String> selectedIds;
 
-  /// Note id → where it goes. Notes not in here are deleted.
   final Map<String, NoteMoveTarget> moves;
   final bool isDeleting;
   final String? error;
@@ -68,8 +66,6 @@ class DeleteNoteFolderDeleted extends DeleteNoteFolderState {
   const DeleteNoteFolderDeleted();
 }
 
-/// Plans and runs the deletion of a folder: which of its notes move where
-/// (existing or new folders), and which are deleted along with it.
 class DeleteNoteFolderStateService extends Cubit<DeleteNoteFolderState> {
   DeleteNoteFolderStateService(
     this._noteReadService,
@@ -93,7 +89,6 @@ class DeleteNoteFolderStateService extends Cubit<DeleteNoteFolderState> {
       emit(DeleteNoteFolderReady(notes: notes));
       return;
     }
-    // Forget choices for notes that left the folder in the meantime.
     final ids = {for (final n in notes) n.id};
     emit(
       current.copyWith(
@@ -127,7 +122,6 @@ class DeleteNoteFolderStateService extends Cubit<DeleteNoteFolderState> {
     emit(current.copyWith(selectedIds: selected));
   }
 
-  /// Selects every note, or clears the selection when all are selected.
   void toggleSelectAll() {
     final current = _editable;
     if (current == null) return;
@@ -145,8 +139,6 @@ class DeleteNoteFolderStateService extends Cubit<DeleteNoteFolderState> {
     _assignSelected(ExistingFolderTarget(targetFolderId));
   }
 
-  /// Returns an error message when [name] isn't a valid folder name, and
-  /// leaves everything as it was.
   String? moveSelectedToNewFolder(String name) {
     final String validName;
     try {
@@ -158,7 +150,6 @@ class DeleteNoteFolderStateService extends Cubit<DeleteNoteFolderState> {
     return null;
   }
 
-  /// Selected notes go back to being deleted with the folder.
   void dontMoveSelected() => _assignSelected(null);
 
   void _assignSelected(NoteMoveTarget? target) {

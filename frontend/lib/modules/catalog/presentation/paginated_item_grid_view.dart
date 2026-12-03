@@ -12,9 +12,6 @@ import 'package:frontend/shared/pagination/pagination_control_view.dart';
 import 'package:frontend/shared/pagination/swipe_page_detector.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Paginates [items] client-side, resetting to page 1 whenever the widget's
-/// [Key] changes (e.g. pass `ValueKey(selectedTag)` so switching filters
-/// starts back at page 1).
 class PaginatedItemGridView extends StatefulWidget {
   const PaginatedItemGridView({
     required this.items,

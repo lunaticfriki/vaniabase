@@ -99,7 +99,6 @@ class ItemListStateService extends Cubit<ItemListState> {
     );
   }
 
-  /// The full filtered/sorted list backing the current page, for export.
   List<ItemReadModel> exportableItems() => _sortedItems();
 
   void setSortOption(ItemSortOption sortOption) {

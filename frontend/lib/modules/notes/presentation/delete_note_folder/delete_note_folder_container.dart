@@ -9,9 +9,6 @@ import 'package:frontend/modules/notes/presentation/delete_note_folder/delete_no
 import 'package:frontend/modules/notes/presentation/note_folder_dialog/note_folder_dialog_view.dart';
 import 'package:go_router/go_router.dart';
 
-/// `/notes/folders/:folderId/delete`. The folder list (the folder's name,
-/// and where its notes can go) comes from the NotesBrowserStateService
-/// that NotesShellContainer provides.
 class DeleteNoteFolderContainer extends StatefulWidget {
   const DeleteNoteFolderContainer({required this.folderId, super.key});
 
@@ -146,12 +143,9 @@ class _DeleteNoteFolderContainerState extends State<DeleteNoteFolderContainer> {
   }
 }
 
-/// Asks for a new folder's name. Nothing is created here: the folder is
-/// only created when the deletion is confirmed.
 class _NewFolderNameDialog extends StatefulWidget {
   const _NewFolderNameDialog({required this.onSubmit});
 
-  /// Returns an error message, or null when the name was accepted.
   final String? Function(String name) onSubmit;
 
   @override

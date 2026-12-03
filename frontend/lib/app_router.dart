@@ -32,10 +32,6 @@ const _publicRoutes = {'/login', '/signup'};
 
 CustomTransitionPage<void> _fastPage(GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(
-    // Combines go_router's own per-navigation pageKey (unique per push, so
-    // repeated pushes of the same location never collide) with the full URI
-    // (so a `go()` to the same path with a different query, e.g. filter
-    // links, is treated as a new page instead of reusing stale State).
     key: ValueKey('${state.pageKey.value}|${state.uri}'),
     child: child,
     transitionDuration: const Duration(milliseconds: 120),
@@ -76,8 +72,6 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
             path: '/',
             pageBuilder: (context, state) => _fastPage(
               state,
-              // The router is the composition point: catalog's home
-              // hosts other modules' sections without importing them.
               const HomeContainer(extraSections: [LatestNotesContainer()]),
             ),
           ),
@@ -96,8 +90,6 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
                 pageBuilder: (context, state) =>
                     _fastPage(state, const NotesBrowserContainer()),
               ),
-              // `/notes/pinned` and `/notes/new` come before `/notes/:id`, so
-              // "pinned" and "new" aren't read as note ids.
               GoRoute(
                 path: '/notes/pinned',
                 pageBuilder: (context, state) =>
@@ -130,8 +122,6 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
                   ),
                 ),
               ),
-              // A note is always open for editing at `/notes/:id`; this keeps
-              // older links working.
               GoRoute(
                 path: '/notes/:id/edit',
                 redirect: (context, state) =>

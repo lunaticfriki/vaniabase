@@ -10,9 +10,6 @@ import 'package:frontend/modules/notes/presentation/note_form/note_form_view.dar
 import 'package:frontend/shared/rich_text_editor/rich_text_editor.dart';
 import 'package:go_router/go_router.dart';
 
-/// `/notes/:id`: the note, open for editing (read-only while locked). The
-/// folder list (for moving the note) comes from the NotesBrowserStateService
-/// that NotesShellContainer provides.
 class EditNoteContainer extends StatefulWidget {
   const EditNoteContainer({required this.noteId, super.key});
 
@@ -54,7 +51,6 @@ class _EditNoteContainerState extends State<EditNoteContainer> {
             context.go('/notes?folder=${state.folderId}');
           }
           if (state is EditNoteReady) {
-            // The note may have moved: keep the sidebar on its folder.
             context.read<NotesBrowserStateService>().selectFolder(
               state.note.folderId,
             );

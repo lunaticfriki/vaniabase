@@ -49,14 +49,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Page 1 of 5 (45 items, page size 10): 10 cards shown.
       expect(find.byType(ItemCardView), findsNWidgets(10));
 
       await tester.enterText(find.byType(TextField), '5');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
-      // Page 5 is the remainder: 5 cards, and it must be a different slice.
       expect(find.byType(ItemCardView), findsNWidgets(5));
       expect((service.state as ItemListLoaded).result.page, 5);
     },

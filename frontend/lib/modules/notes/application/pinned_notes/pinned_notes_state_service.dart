@@ -16,7 +16,6 @@ class PinnedNotesLoading extends PinnedNotesState {
 class PinnedNotesLoaded extends PinnedNotesState {
   const PinnedNotesLoaded(this.notes);
 
-  /// Pinned notes across every folder, most recently updated first.
   final List<NoteReadModel> notes;
 }
 
@@ -41,8 +40,6 @@ class PinnedNotesStateService extends Cubit<PinnedNotesState> {
   final NoteWriteService _writeService;
   late final StreamSubscription<List<NoteReadModel>> _subscription;
 
-  /// Unpinning drops the note from the watched list on its own. Throws when
-  /// the write fails, for the page to report.
   Future<void> togglePinned(NoteReadModel note) =>
       _writeService.update(id: note.id, pinned: !note.pinned);
 

@@ -7,8 +7,6 @@ import 'package:frontend/modules/notes/application/folder/note_folder_write_serv
 import 'package:frontend/modules/notes/presentation/note_folder_dialog/note_folder_dialog_view.dart';
 import 'package:go_router/go_router.dart';
 
-/// Opens the new-folder dialog, or the rename dialog when [folder] is
-/// given. Resolves to the saved folder's id, or null when cancelled.
 Future<String?> showNoteFolderDialog(
   BuildContext context, {
   NoteFolderReadModel? folder,
@@ -19,7 +17,6 @@ Future<String?> showNoteFolderDialog(
   );
 }
 
-/// Opens the new-folder dialog and, once it's created, shows that folder.
 Future<void> openNewFolderDialog(BuildContext context) async {
   final folderId = await showNoteFolderDialog(context);
   if (folderId != null && context.mounted) {

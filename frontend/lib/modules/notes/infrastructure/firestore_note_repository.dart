@@ -67,8 +67,6 @@ class FirestoreNoteRepository
     return NoteMapper.toReadModel(doc.id, _dataOf(doc));
   }
 
-  /// Sorted client-side: a user has few folders, and this avoids a
-  /// composite index on (owner_id, name).
   @override
   Stream<List<NoteFolderReadModel>> watchFolders() {
     return _folders
@@ -165,11 +163,6 @@ class FirestoreNoteRepository
     });
   }
 
-  /// Two phases, so a failure halfway can never lose a note the user chose
-  /// to keep: first the new folders and every move, then (only once those
-  /// are committed) the remaining notes and the folder itself. The notes
-  /// are read fresh from Firestore, so whatever is in the folder by now and
-  /// wasn't moved goes with it, as the confirmation said.
   @override
   Future<void> deleteFolder({
     required String id,
@@ -221,7 +214,6 @@ class FirestoreNoteRepository
     await _commitInChunks(deleteOps);
   }
 
-  /// Firestore caps a batch at 500 writes.
   Future<void> _commitInChunks(List<void Function(WriteBatch)> ops) async {
     const chunkSize = 450;
     for (var start = 0; start < ops.length; start += chunkSize) {
@@ -233,10 +225,6 @@ class FirestoreNoteRepository
     }
   }
 
-  /// A write made on this device shows up in the live snapshots before the
-  /// server has filled in its `FieldValue.serverTimestamp()` dates, which
-  /// read as null until then. Those are shown as "now" instead of falling
-  /// back to the epoch (that fallback is for documents with no dates at all).
   static Map<String, dynamic> _dataOf(
     DocumentSnapshot<Map<String, dynamic>> doc,
   ) {

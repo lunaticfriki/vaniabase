@@ -4,8 +4,6 @@ import 'package:frontend/modules/notes/presentation/note_card_grid_view.dart';
 
 const latestNotesTitle = 'Latest notes';
 
-/// Home's notes section. The title is always shown, whatever the state, so
-/// the section is recognisable even while loading or when it fails.
 class LatestNotesView extends StatelessWidget {
   const LatestNotesView({
     required this.notes,
@@ -42,7 +40,6 @@ class LatestNotesView extends StatelessWidget {
   final void Function(NoteReadModel note) onNoteTap;
   final VoidCallback onSeeAll;
 
-  /// Shows a pin/unpin button on each note when given.
   final void Function(NoteReadModel note)? onTogglePin;
 
   @override

@@ -27,7 +27,6 @@ class AlphabetIndexView extends StatefulWidget {
   final void Function(ItemReadModel item) onItemTap;
   final void Function(List<ItemReadModel> items, String entry)? onExport;
 
-  /// Singular noun describing an entry (e.g. "topic", "author"), used in hint copy.
   final String entryNoun;
 
   @override

@@ -32,7 +32,6 @@ class MockNoteWriteService extends Mock implements NoteWriteService {}
 class MockNoteFolderWriteService extends Mock
     implements NoteFolderWriteService {}
 
-/// Same nesting as app_router.dart: a ShellRoute wrapping both notes routes.
 GoRouter _router(String initialLocation) => GoRouter(
   initialLocation: initialLocation,
   routes: [

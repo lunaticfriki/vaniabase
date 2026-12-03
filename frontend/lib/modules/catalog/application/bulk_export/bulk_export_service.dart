@@ -33,8 +33,6 @@ const bulkExportHeaders = [
 
 final _exportCsv = Csv(addBom: true);
 
-/// Builds the export bytes in the same column layout the bulk importer
-/// reads, so an exported file can be re-imported without remapping.
 Uint8List buildBulkExportCsvBytes(List<ItemReadModel> items) {
   final rows = <List<dynamic>>[
     bulkExportHeaders,
@@ -60,10 +58,6 @@ Uint8List buildBulkExportCsvBytes(List<ItemReadModel> items) {
 
 const _exportJson = JsonEncoder.withIndent('  ');
 
-/// Builds the export as a pretty-printed JSON array, one object per item,
-/// using the same fields as the CSV export but with native JSON types:
-/// lists stay arrays, `year` is a number (or null when unset) and
-/// `completed` is a boolean.
 Uint8List buildBulkExportJsonBytes(List<ItemReadModel> items) {
   final data = [
     for (final item in items)
@@ -103,8 +97,6 @@ String buildBulkExportFileName(
   return 'vaniabase-$slug-$stamp.${format.extension}';
 }
 
-/// Opens a save dialog (or triggers a browser download on web) with the
-/// items encoded in [format]. Returns whether the file was actually written.
 Future<bool> exportItemsToFile(
   List<ItemReadModel> items, {
   required String scope,

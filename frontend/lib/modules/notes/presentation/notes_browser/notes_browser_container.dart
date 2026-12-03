@@ -6,8 +6,6 @@ import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_
 import 'package:frontend/modules/notes/presentation/toggle_note_pin_util.dart';
 import 'package:go_router/go_router.dart';
 
-/// `/notes`: the selected folder's notes. Its state service is provided by
-/// NotesShellContainer, which wraps every notes route.
 class NotesBrowserContainer extends StatelessWidget {
   const NotesBrowserContainer({super.key});
 

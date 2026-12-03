@@ -8,12 +8,9 @@ import 'package:frontend/modules/notes/presentation/note_form/note_form_view.dar
 import 'package:frontend/shared/rich_text_editor/rich_text_editor.dart';
 import 'package:go_router/go_router.dart';
 
-/// `/notes/new?folder=<id>`. The folder list comes from the
-/// NotesBrowserStateService that NotesShellContainer provides.
 class AddNoteContainer extends StatefulWidget {
   const AddNoteContainer({this.folderId, super.key});
 
-  /// Preselected folder; defaults to the shell's selected one.
   final String? folderId;
 
   @override

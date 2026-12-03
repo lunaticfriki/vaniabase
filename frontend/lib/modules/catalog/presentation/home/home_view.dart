@@ -5,10 +5,6 @@ import 'package:frontend/shared/layout/app_footer_view.dart';
 import 'package:frontend/shared/layout/item_view_mode.dart';
 import 'package:frontend/shared/layout/responsive_item_grid.dart';
 
-/// Home is a preview page: "Latest items" stays compact so the sections
-/// below it (e.g. latest notes) are visible without much scrolling.
-/// - Desktop: a single row of small cards, as many as fit the window.
-/// - Mobile: always the dense image-only grid (no view-mode toggle).
 class HomeView extends StatelessWidget {
   const HomeView({
     required this.items,
@@ -20,7 +16,6 @@ class HomeView extends StatelessWidget {
   final List<ItemReadModel> items;
   final void Function(ItemReadModel item) onItemTap;
 
-  /// Extra sections (e.g. other modules' previews) rendered below the grid.
   final List<Widget> extraSections;
 
   static const _gutter = 16.0;
@@ -28,8 +23,6 @@ class HomeView extends StatelessWidget {
   static const _desktopRowMinItemWidth = 150.0;
   static const _desktopRowMaxItemWidth = 190.0;
 
-  /// Every home section (titles, items, extra sections) shares this centred
-  /// column, so all titles start at the same x.
   static const contentMaxWidth = 1100.0;
 
   @override
@@ -79,7 +72,6 @@ class HomeView extends StatelessWidget {
     );
   }
 
-  /// Only as many items as fit in one row, left-aligned under the title.
   Widget _desktopRow(double contentWidth) {
     final columns = ResponsiveItemGrid.columnsThatFit(
       availableWidth: contentWidth,

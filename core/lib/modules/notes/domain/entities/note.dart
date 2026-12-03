@@ -100,16 +100,11 @@ class Note {
   NoteBody get body => _body;
   bool get pinned => _pinned;
 
-  /// A locked note's title and body can't change until it's unlocked.
   bool get locked => _locked;
 
-  /// Free order within its folder: lower comes first. Not a content change,
-  /// so changing it doesn't bump [updatedAt].
   double get position => _position;
   Timestamp get updatedAt => _updatedAt;
 
-  /// Position that puts a note above every note placed before [at]: the
-  /// newest note goes on top until the user moves it.
   static double topPositionFor(Timestamp at) =>
       -at.value.millisecondsSinceEpoch.toDouble();
 
@@ -120,7 +115,6 @@ class Note {
     _updatedAt = Timestamp.now();
   }
 
-  /// Lands on top of the target folder.
   void moveTo(NoteFolderId folderId) {
     if (folderId == _folderId) return;
     final now = Timestamp.now();

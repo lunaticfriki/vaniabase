@@ -47,7 +47,6 @@ void main() {
     test('writes a header row matching the bulk import column layout', () {
       final bytes = buildBulkExportCsvBytes(const []);
 
-      // UTF-8 BOM, so Excel detects the encoding correctly.
       expect(bytes.take(3), [0xEF, 0xBB, 0xBF]);
       expect(utf8.decode(bytes), contains(bulkExportHeaders.join(',')));
     });

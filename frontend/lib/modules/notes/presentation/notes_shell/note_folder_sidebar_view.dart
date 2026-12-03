@@ -4,7 +4,6 @@ import 'package:pixelarticons/pixel.dart';
 
 const noteFolderSidebarWidth = 240.0;
 
-/// Desktop folder list, shared by every notes page (see NotesShellContainer).
 class NoteFolderSidebarView extends StatelessWidget {
   const NoteFolderSidebarView({
     required this.folders,
@@ -22,8 +21,6 @@ class NoteFolderSidebarView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // Its own Material: row highlights and ink splashes are painted here,
-    // not on the app shell's Material outside the page's layers.
     return Material(
       type: MaterialType.transparency,
       child: ListView(

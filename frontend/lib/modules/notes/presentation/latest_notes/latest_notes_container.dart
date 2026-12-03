@@ -9,7 +9,6 @@ import 'package:frontend/modules/notes/presentation/latest_notes/latest_notes_vi
 import 'package:frontend/modules/notes/presentation/toggle_note_pin_util.dart';
 import 'package:go_router/go_router.dart';
 
-/// Self-contained "Latest notes" section, embedded in the home page.
 class LatestNotesContainer extends StatefulWidget {
   const LatestNotesContainer({super.key});
 

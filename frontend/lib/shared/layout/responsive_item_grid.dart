@@ -25,8 +25,6 @@ class ResponsiveItemGrid<T> extends StatelessWidget {
   static const _minItemWidth = 140.0;
   static const _maxItemWidth = 220.0;
 
-  /// How many columns of [minItemWidth] (plus spacing) fit in
-  /// [availableWidth], capped at [maxColumns].
   static int columnsThatFit({
     required double availableWidth,
     required double minItemWidth,

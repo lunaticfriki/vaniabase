@@ -26,25 +26,19 @@ class EditNoteReady extends EditNoteState {
     this.justSaved = false,
   });
 
-  /// The note as last saved.
   final NoteReadModel note;
   final bool isSubmitting;
   final String? submitError;
 
-  /// True only on the state emitted right after the title/body/folder were
-  /// saved, for the page to confirm it once.
   final bool justSaved;
 }
 
 class EditNoteDeleted extends EditNoteState {
   const EditNoteDeleted(this.folderId);
 
-  /// Folder the note was in, to go back to its list.
   final String folderId;
 }
 
-/// `/notes/:id`: the note is always open for editing unless it's locked.
-/// Saving keeps the page; pinning and (un)locking are saved right away.
 class EditNoteStateService extends Cubit<EditNoteState> {
   EditNoteStateService(this._readService, this._writeService, this._noteId)
     : super(const EditNoteLoading()) {
@@ -70,8 +64,6 @@ class EditNoteStateService extends Cubit<EditNoteState> {
     required String body,
   }) => _saveContent(folderId: folderId, title: title, body: body);
 
-  /// Saves what's in the form along with the lock, so nothing typed is left
-  /// unsaved behind a read-only note.
   Future<void> lock({
     required String folderId,
     required String title,

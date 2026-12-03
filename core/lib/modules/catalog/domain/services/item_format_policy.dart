@@ -29,7 +29,6 @@ class ItemFormatPolicy {
     },
   };
 
-  /// Every format in [formats] must be allowed for [category].
   static bool allows(Category category, ItemFormats formats) {
     final allowed = _allowedFormats[category];
     if (allowed == null) return false;

@@ -24,9 +24,6 @@ class ItemMapper {
     );
   }
 
-  /// Accepts both the legacy single-string shape and the current array
-  /// shape, so items written before the multi-value migration keep reading
-  /// correctly without a data migration.
   static List<String> _stringList(dynamic raw) {
     if (raw is List) return raw.cast<String>();
     if (raw is String && raw.isNotEmpty) return [raw];

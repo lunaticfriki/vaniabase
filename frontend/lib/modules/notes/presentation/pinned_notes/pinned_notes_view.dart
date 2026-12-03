@@ -4,8 +4,6 @@ import 'package:frontend/modules/notes/presentation/note_card_view.dart';
 
 const pinnedNotesTitle = 'Pinned';
 
-/// `/notes/pinned`: pinned notes from every folder, as the same card grid
-/// as a folder's notes (fills its pane, 16px padding).
 class PinnedNotesView extends StatelessWidget {
   const PinnedNotesView({
     required this.notes,

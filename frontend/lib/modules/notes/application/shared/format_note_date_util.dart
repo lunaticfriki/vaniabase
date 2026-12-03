@@ -13,7 +13,6 @@ const _months = [
   'Dec',
 ];
 
-/// "14:05" for today, "3 Dec" for this year, "3 Dec 2025" otherwise.
 String formatNoteDateUtil(DateTime date, {DateTime? now}) {
   final local = date.toLocal();
   final reference = (now ?? DateTime.now()).toLocal();

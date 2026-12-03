@@ -4,7 +4,6 @@ import 'package:frontend/modules/notes/application/folder/note_move_target.dart'
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:pixelarticons/pixel.dart';
 
-/// Choice in the "Move selected to…" menu.
 sealed class DeleteFolderMoveChoice {
   const DeleteFolderMoveChoice();
 }
@@ -23,9 +22,6 @@ class DontMoveChoice extends DeleteFolderMoveChoice {
   const DontMoveChoice();
 }
 
-/// Deleting a folder: pick notes, send them to other folders (existing or
-/// new), and whatever is left is deleted with the folder. Laid out like
-/// the other notes pages (fills its pane, 16px padding).
 class DeleteNoteFolderView extends StatelessWidget {
   const DeleteNoteFolderView({
     required this.folderName,
@@ -45,7 +41,6 @@ class DeleteNoteFolderView extends StatelessWidget {
 
   final String folderName;
 
-  /// Every folder but the one being deleted: where notes can go.
   final List<NoteFolderReadModel> otherFolders;
   final List<NoteReadModel> notes;
   final Set<String> selectedIds;
@@ -69,8 +64,6 @@ class DeleteNoteFolderView extends StatelessWidget {
     final allSelected =
         notes.isNotEmpty && notes.every((n) => selectedIds.contains(n.id));
 
-    // Its own Material, like NoteFormView: checkbox and row ink are
-    // painted here, not on the app shell's Material.
     return Material(
       type: MaterialType.transparency,
       child: ListView(
@@ -272,7 +265,6 @@ class _NoteRow extends StatelessWidget {
   final NoteReadModel note;
   final bool selected;
 
-  /// Null when the note is deleted with the folder.
   final String? destination;
   final bool enabled;
   final VoidCallback onToggle;

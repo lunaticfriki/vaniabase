@@ -1,12 +1,3 @@
-// Native AST indexer for the vaniabase monorepo, built on package:analyzer.
-//
-// Used by ast_graph.py (`--engine dart`), which owns import resolution and
-// the boundary rules. Run from tools/ai_governance:
-//
-//   dart run dart_ast_engine.dart --index --root ../.. --package=core --package=frontend
-//   dart run dart_ast_engine.dart --root ../.. --package=core entities/item.dart
-//
-// Output: a single JSON line {"engine", "files": [{path, imports, classes, methods}]}.
 import 'dart:convert';
 import 'dart:io';
 
@@ -62,7 +53,6 @@ void main(List<String> args) {
     } else if (a.startsWith('--package=')) {
       packages.add(a.substring('--package='.length));
     } else if (a == '--index') {
-      // default mode; kept for explicitness
     } else {
       target = a;
     }

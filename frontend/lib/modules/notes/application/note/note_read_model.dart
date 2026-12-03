@@ -19,10 +19,8 @@ class NoteReadModel {
   final String body;
   final bool pinned;
 
-  /// Read-only until unlocked.
   final bool locked;
 
-  /// Free order within the folder: lower comes first.
   final double position;
   final DateTime createdAt;
   final DateTime updatedAt;

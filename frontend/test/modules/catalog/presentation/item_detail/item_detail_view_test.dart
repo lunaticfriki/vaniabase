@@ -152,10 +152,6 @@ void main() {
       final imageRect = tester.getRect(find.byKey(itemDetailImageKey));
       final titleRect = tester.getRect(find.text('Dune'));
 
-      // The image must not extend past the bottom of a real device screen (it
-      // should stop at the window height minus the app bar, not the full
-      // window height), and the title must land within the visible viewport
-      // without requiring a scroll.
       expect(imageRect.height, lessThan(900));
       expect(imageRect.bottom, lessThanOrEqualTo(900));
       expect(titleRect.bottom, lessThanOrEqualTo(900));

@@ -26,7 +26,6 @@ class NoteFolderFormFailure extends NoteFolderFormState {
   final String message;
 }
 
-/// Creates a folder, or renames [folderId] when it's given.
 class NoteFolderFormStateService extends Cubit<NoteFolderFormState> {
   NoteFolderFormStateService(this._writeService, {this.folderId})
     : super(const NoteFolderFormIdle());
