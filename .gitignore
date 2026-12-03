@@ -32,3 +32,8 @@ node_modules/
 # Firebase CLI
 .firebase/
 firebase-debug.log
+
+# Python (tools/ai_governance)
+__pycache__/
+*.pyc
+.venv/
