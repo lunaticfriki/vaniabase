@@ -35,3 +35,13 @@ Add `--engine dart` to the Python scripts to index with the official `package:an
 - Application: no Flutter UI libraries (`material`, `widgets`, …); `flutter_bloc` only in `*_state_service.dart`.
 
 Project wiring (package dirs, vault location) lives in `governance_config.py`.
+
+## Automatic hooks
+
+**Claude Code** (`.claude/settings.json`, via `claude_hook.py`), no-ops if the venv is missing:
+
+- *Before editing* a Dart file in `core/lib` or `frontend/lib`: injects the pruned context (N0–N4), once per file per session. Advisory, never blocks.
+- *After editing*: boundary check on that file; violations are fed back to Claude to fix.
+- *On stop*: drift check on domain files Claude edited this session (and that still differ from HEAD); HIGH drift asks Claude to update the linked notes in `docs/` (once per stop).
+
+**Husky pre-push** (`.husky/pre-push`): `ast_graph.py --check-all` plus drift on the pushed `.dart`/`.md` files, before the tests. Skipped with a warning if the venv is missing.

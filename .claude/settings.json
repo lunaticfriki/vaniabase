@@ -1,0 +1,42 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PY=\"$CLAUDE_PROJECT_DIR/tools/ai_governance/.venv/bin/python\"; [ -x \"$PY\" ] || exit 0; \"$PY\" \"$CLAUDE_PROJECT_DIR/tools/ai_governance/claude_hook.py\" pre-edit",
+            "timeout": 30,
+            "statusMessage": "Governance gate..."
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PY=\"$CLAUDE_PROJECT_DIR/tools/ai_governance/.venv/bin/python\"; [ -x \"$PY\" ] || exit 0; \"$PY\" \"$CLAUDE_PROJECT_DIR/tools/ai_governance/claude_hook.py\" post-edit",
+            "timeout": 30,
+            "statusMessage": "Checking hexagonal boundaries..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PY=\"$CLAUDE_PROJECT_DIR/tools/ai_governance/.venv/bin/python\"; [ -x \"$PY\" ] || exit 0; \"$PY\" \"$CLAUDE_PROJECT_DIR/tools/ai_governance/claude_hook.py\" stop",
+            "timeout": 30,
+            "statusMessage": "Checking docs drift..."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -53,9 +53,21 @@ if [ -n "$(git status --porcelain)" ]; then
   STASHED=1
 fi
 
+FAILED=0
+
+# AI governance harness: hexagonal boundaries + docs drift on the pushed files.
+AI_PY="tools/ai_governance/.venv/bin/python"
+if [ -x "$AI_PY" ]; then
+  echo "pre-push: running AI governance checks"
+  "$AI_PY" tools/ai_governance/ast_graph.py --check-all || FAILED=1
+  # shellcheck disable=SC2046
+  "$AI_PY" tools/ai_governance/drift_detector.py $(sort -u "$CHANGED_FILES_TMP" | grep -E '\.(dart|md)$') || FAILED=1
+else
+  echo "pre-push: AI governance venv missing, skipping (run 'make ai-install')."
+fi
+
 echo "pre-push: running tests for:$TARGETS"
 
-FAILED=0
 for target in $TARGETS; do
   if ! make "$target"; then
     FAILED=1

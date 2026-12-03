@@ -37,3 +37,6 @@ firebase-debug.log
 __pycache__/
 *.pyc
 .venv/
+
+# Claude Code personal settings (project .claude/settings.json is shared)
+.claude/settings.local.json
