@@ -35,7 +35,7 @@ void main() {
 
       final fit = ResponsiveItemGrid.columnsThatFit(
         availableWidth: 800 - 32,
-        minItemWidth: 110,
+        minItemWidth: 150,
         maxColumns: items.length,
       );
       final cards = find.byType(ItemCardView);

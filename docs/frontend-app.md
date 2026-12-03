@@ -381,7 +381,7 @@ with other sections below it ("Latest notes"), so it's kept compact
 (`HomeView`, `modules/catalog/presentation/home/home_view.dart`):
 
 - **Desktop** (width ≥ `itemViewModeWideBreakpoint`): a single row of
-  small cards (110-140px wide), left-aligned under the title. Only as
+  cards 150-190px wide, left-aligned under the title. Only as
   many of the 10 items as fit the column are shown, so the row never
   wraps.
 - **Mobile**: always the dense, image-only `grid` layout. Home has no

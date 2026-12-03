@@ -25,8 +25,8 @@ class HomeView extends StatelessWidget {
 
   static const _gutter = 16.0;
   static const _spacing = 12.0;
-  static const _desktopRowMinItemWidth = 110.0;
-  static const _desktopRowMaxItemWidth = 140.0;
+  static const _desktopRowMinItemWidth = 150.0;
+  static const _desktopRowMaxItemWidth = 190.0;
 
   /// Every home section (titles, items, extra sections) shares this centred
   /// column, so all titles start at the same x.
