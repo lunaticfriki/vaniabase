@@ -48,13 +48,14 @@ All of the above except `/login` and `/signup` share a persistent shell
 (`AppShellView`): a header with links to each page, a search button
 that's always pinned directly in the header (never inside the collapsible
 menu, on any screen width, so it's one tap away regardless of layout),
-and a floating **Add item** button bottom-right on every shell page except
+and a floating **Add item** button (plus icon) bottom-right on every shell page except
 the add/import/detail/edit ones (where it would either be redundant or
 overlap the page's own controls — see `_addItemFabHiddenRoutes` in
 `app_shell_view.dart`), and on every notes route (`_isNotesRoute`): the
 notes browser shows its own floating **New note** button in that same
 spot instead, and the other notes pages have none. Home (`/`) has a
-second floating **New note** button stacked above Add item, opening
+second floating **New note** button (note-plus icon) in a horizontal row
+to the left of Add item, opening
 `/notes/new` (the folder defaults to the first one; with no folders it
 says to create one first). Each button has its own `heroTag` so two can
 share a page; a footer with a GitHub link and the current year.

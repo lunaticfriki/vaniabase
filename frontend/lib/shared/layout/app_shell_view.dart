@@ -34,12 +34,11 @@ class AppShellView extends StatelessWidget {
       heroTag: 'add-item-fab',
       onPressed: () => context.go('/items/new'),
       tooltip: 'Add item',
-      child: const Icon(Pixel.fileplus),
+      child: const Icon(Pixel.plus),
     );
     if (path != '/') return addItem;
-    return Column(
+    return Row(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         FloatingActionButton(
           key: const ValueKey('add-note-fab'),
@@ -48,7 +47,7 @@ class AppShellView extends StatelessWidget {
           tooltip: 'New note',
           child: const Icon(Pixel.noteplus),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(width: 16),
         addItem,
       ],
     );

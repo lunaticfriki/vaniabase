@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:pixelarticons/pixel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,15 +76,39 @@ void main() {
     );
   }
 
-  testWidgets('home has a new-note FAB above the add-item one', (tester) async {
+  testWidgets('home has a new-note FAB left of the add-item one', (
+    tester,
+  ) async {
     await tester.pumpWidget(buildApp('/'));
     await tester.pumpAndSettle();
 
     expect(find.byType(FloatingActionButton), findsNWidgets(2));
     final note = tester.getCenter(find.byKey(const ValueKey('add-note-fab')));
     final item = tester.getCenter(find.byKey(const ValueKey('add-item-fab')));
-    expect(note.dy, lessThan(item.dy));
-    expect(note.dx, closeTo(item.dx, 1));
+    expect(note.dx, lessThan(item.dx));
+    expect(note.dy, closeTo(item.dy, 1));
+  });
+
+  testWidgets('FAB icons: plus for add item, note-plus for new note', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildApp('/'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('add-item-fab')),
+        matching: find.byIcon(Pixel.plus),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('add-note-fab')),
+        matching: find.byIcon(Pixel.noteplus),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the home new-note FAB opens a new note', (tester) async {
