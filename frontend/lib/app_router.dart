@@ -15,6 +15,7 @@ import 'package:frontend/modules/catalog/presentation/tags/tags_container.dart';
 import 'package:frontend/modules/catalog/presentation/topics/topics_container.dart';
 import 'package:frontend/modules/identity/presentation/login/login_container.dart';
 import 'package:frontend/modules/identity/presentation/signup/signup_container.dart';
+import 'package:frontend/modules/notes/presentation/all_notes/all_notes_container.dart';
 import 'package:frontend/modules/notes/presentation/add_note/add_note_container.dart';
 import 'package:frontend/modules/notes/presentation/delete_note_folder/delete_note_folder_container.dart';
 import 'package:frontend/modules/notes/presentation/edit_note/edit_note_container.dart';
@@ -89,6 +90,11 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
                 path: '/notes',
                 pageBuilder: (context, state) =>
                     _fastPage(state, const NotesBrowserContainer()),
+              ),
+              GoRoute(
+                path: '/notes/all',
+                pageBuilder: (context, state) =>
+                    _fastPage(state, const AllNotesContainer()),
               ),
               GoRoute(
                 path: '/notes/pinned',

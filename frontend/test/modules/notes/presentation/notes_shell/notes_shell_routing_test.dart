@@ -6,6 +6,7 @@ import 'package:frontend/modules/notes/application/note/note_read_service.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_write_service.dart';
 import 'package:frontend/modules/notes/application/folder/note_move_target.dart';
 import 'package:frontend/modules/notes/application/note/note_write_service.dart';
+import 'package:frontend/modules/notes/presentation/all_notes/all_notes_container.dart';
 import 'package:frontend/modules/notes/presentation/delete_note_folder/delete_note_folder_container.dart';
 import 'package:frontend/modules/notes/presentation/add_note/add_note_container.dart';
 import 'package:frontend/modules/notes/presentation/edit_note/edit_note_container.dart';
@@ -13,7 +14,6 @@ import 'package:frontend/modules/notes/presentation/note_form/note_form_view.dar
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_shell/note_folder_sidebar_view.dart';
 import 'package:frontend/modules/notes/presentation/notes_shell/notes_shell_container.dart';
-import 'package:frontend/modules/notes/presentation/pinned_notes/pinned_notes_view.dart';
 import 'package:frontend/modules/notes/presentation/pinned_notes/pinned_notes_container.dart';
 import 'package:frontend/shared/rich_text_editor/rich_text_editor.dart';
 import 'package:go_router/go_router.dart';
@@ -48,6 +48,10 @@ GoRouter _router(String initialLocation) => GoRouter(
         GoRoute(
           path: '/notes',
           builder: (context, state) => const NotesBrowserContainer(),
+        ),
+        GoRoute(
+          path: '/notes/all',
+          builder: (context, state) => const AllNotesContainer(),
         ),
         GoRoute(
           path: '/notes/pinned',
@@ -107,6 +111,7 @@ void main() {
     when(
       () => notes.watchAll(pinned: true),
     ).thenAnswer((_) => Stream.value([note]));
+    when(() => notes.watchAll()).thenAnswer((_) => Stream.value([note]));
     getIt
       ..registerFactory<NoteFolderReadService>(() => folders)
       ..registerFactory<NoteReadService>(() => notes)
@@ -267,11 +272,24 @@ void main() {
       'folder highlighted', (tester) async {
     await pumpAt(tester, const Size(1200, 800), '/notes/pinned');
 
-    expect(find.byType(PinnedNotesView), findsOneWidget);
+    expect(find.text(pinnedNotesTitle), findsOneWidget);
     final sidebar = tester.widget<NoteFolderSidebarView>(
       find.byType(NoteFolderSidebarView),
     );
     expect(sidebar.selectedFolderId, isNull);
     verifyNever(() => notes.getById(id: 'pinned'));
+  });
+
+  testWidgets('desktop: all notes sit next to the sidebar, with no folder '
+      'highlighted', (tester) async {
+    await pumpAt(tester, const Size(1200, 800), '/notes/all');
+
+    expect(find.text(allNotesTitle), findsOneWidget);
+    expect(find.text('Paella'), findsOneWidget);
+    final sidebar = tester.widget<NoteFolderSidebarView>(
+      find.byType(NoteFolderSidebarView),
+    );
+    expect(sidebar.selectedFolderId, isNull);
+    verifyNever(() => notes.getById(id: 'all'));
   });
 }

@@ -32,6 +32,9 @@ class NotesShellContainer extends StatefulWidget {
 }
 
 class _NotesShellContainerState extends State<NotesShellContainer> {
+  static bool _spansFolders(String? path) =>
+      path == '/notes/pinned' || path == '/notes/all';
+
   late final NotesBrowserStateService _stateService;
 
   @override
@@ -84,7 +87,7 @@ class _NotesShellContainerState extends State<NotesShellContainer> {
                         when folders.isNotEmpty =>
                       NoteFolderSidebarView(
                         folders: folders,
-                        selectedFolderId: widget.path == '/notes/pinned'
+                        selectedFolderId: _spansFolders(widget.path)
                             ? null
                             : state.selectedFolderId,
                         onFolderSelected: (id) =>

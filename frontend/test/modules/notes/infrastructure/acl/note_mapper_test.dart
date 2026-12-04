@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:core/modules/notes/domain/value_objects/note_color.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/infrastructure/acl/note_folder_mapper.dart';
@@ -17,6 +18,7 @@ void main() {
         'body': 'Milk',
         'pinned': true,
         'locked': true,
+        'color': 'magenta',
         'position': 3,
         'created_at': Timestamp.fromDate(created),
         'updated_at': Timestamp.fromDate(updated),
@@ -29,6 +31,7 @@ void main() {
       expect(note.body, 'Milk');
       expect(note.pinned, isTrue);
       expect(note.locked, isTrue);
+      expect(note.color, NoteColor.magenta);
       expect(note.position, 3.0);
       expect(note.createdAt, created);
       expect(note.updatedAt, updated);
@@ -42,7 +45,17 @@ void main() {
       expect(note.body, '');
       expect(note.pinned, isFalse);
       expect(note.locked, isFalse);
+      expect(note.color, NoteColor.none);
       expect(note.updatedAt, DateTime.fromMillisecondsSinceEpoch(0));
+    });
+
+    test('an unknown color falls back to none', () {
+      final note = NoteMapper.toReadModel('n1', {
+        'owner_id': 'u1',
+        'color': 'beige',
+      });
+
+      expect(note.color, NoteColor.none);
     });
 
     test('a note without a position sits newest-first among its peers', () {

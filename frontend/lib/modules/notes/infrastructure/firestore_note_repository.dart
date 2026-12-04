@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:core/modules/notes/domain/entities/note.dart';
+import 'package:core/modules/notes/domain/value_objects/note_color.dart';
 import 'package:core/shared/value_objects/timestamp.dart' as domain;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_model.dart';
@@ -92,6 +93,7 @@ class FirestoreNoteRepository
     required String title,
     required String body,
     bool pinned = false,
+    NoteColor color = NoteColor.none,
   }) async {
     final doc = _notes.doc();
     await doc.set({
@@ -101,6 +103,7 @@ class FirestoreNoteRepository
       'body': body,
       'pinned': pinned,
       'locked': false,
+      'color': color.name,
       'position': _topPosition(),
       'created_at': FieldValue.serverTimestamp(),
       'updated_at': FieldValue.serverTimestamp(),
@@ -116,6 +119,7 @@ class FirestoreNoteRepository
     String? body,
     bool? pinned,
     bool? locked,
+    NoteColor? color,
   }) async {
     await _notes.doc(id).update({
       'folder_id': ?folderId,
@@ -123,6 +127,7 @@ class FirestoreNoteRepository
       'body': ?body,
       'pinned': ?pinned,
       'locked': ?locked,
+      'color': ?color?.name,
       if (folderId != null) 'position': _topPosition(),
       'updated_at': FieldValue.serverTimestamp(),
     });

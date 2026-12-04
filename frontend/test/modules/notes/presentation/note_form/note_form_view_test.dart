@@ -1,3 +1,4 @@
+import 'package:core/modules/notes/domain/value_objects/note_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ typedef _Submitted = ({
   String title,
   String body,
   bool pinned,
+  NoteColor color,
 });
 
 void main() {
@@ -26,6 +28,7 @@ void main() {
     VoidCallback? onDelete,
     VoidCallback? onBack,
     VoidCallback? onTogglePin,
+    ValueChanged<NoteColor>? onColorChanged,
     NoteFormSubmit? onToggleLock,
     String? errorMessage,
     Size size = const Size(1000, 1400),
@@ -51,15 +54,18 @@ void main() {
                   required title,
                   required body,
                   required pinned,
+                  required color,
                 }) => submitted.add((
                   folderId: folderId,
                   title: title,
                   body: body,
                   pinned: pinned,
+                  color: color,
                 )),
             onBack: onBack ?? () {},
             onDelete: onDelete,
             onTogglePin: onTogglePin,
+            onColorChanged: onColorChanged,
             onToggleLock: onToggleLock,
           ),
         ),
@@ -69,31 +75,42 @@ void main() {
   }
 
   group('NoteFormView', () {
-    testWidgets('submits what was typed, in the chosen folder, pinned', (
-      tester,
-    ) async {
-      final submitted = await pump(tester);
+    testWidgets(
+      'submits what was typed, in the chosen folder, pinned and colored',
+      (tester) async {
+        final submitted = await pump(tester);
 
-      await tester.enterText(
-        find.byKey(const ValueKey('note-form-title')),
-        'Paella',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('note-form-body')),
-        'Rice\nSaffron',
-      );
-      await tester.tap(find.byKey(const ValueKey('note-form-pin')));
-      await tester.tap(find.byKey(const ValueKey('note-form-folder')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Recipes').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Create note'));
-      await tester.pump();
+        await tester.enterText(
+          find.byKey(const ValueKey('note-form-title')),
+          'Paella',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('note-form-body')),
+          'Rice\nSaffron',
+        );
+        await tester.tap(find.byKey(const ValueKey('note-form-pin')));
+        await tester.tap(find.byKey(const ValueKey('note-form-color')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('note-color-green')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('note-form-folder')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Recipes').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Create note'));
+        await tester.pump();
 
-      expect(submitted, [
-        (folderId: 'f2', title: 'Paella', body: 'Rice\nSaffron', pinned: true),
-      ]);
-    });
+        expect(submitted, [
+          (
+            folderId: 'f2',
+            title: 'Paella',
+            body: 'Rice\nSaffron',
+            pinned: true,
+            color: NoteColor.green,
+          ),
+        ]);
+      },
+    );
 
     testWidgets('does not submit without a title', (tester) async {
       final submitted = await pump(tester);
@@ -231,6 +248,7 @@ void main() {
                 required title,
                 required body,
                 required pinned,
+                required color,
               }) {},
         );
         IconButton save() =>
@@ -259,6 +277,7 @@ void main() {
                 required title,
                 required body,
                 required pinned,
+                required color,
               }) {},
         );
         await tester.enterText(
@@ -291,6 +310,7 @@ void main() {
                   required title,
                   required body,
                   required pinned,
+                  required color,
                 }) {},
           );
 
@@ -317,6 +337,7 @@ void main() {
                 required title,
                 required body,
                 required pinned,
+                required color,
               }) => locked.add(body),
         );
         await tester.enterText(
@@ -348,6 +369,7 @@ void main() {
                   required title,
                   required body,
                   required pinned,
+                  required color,
                 }) => unlocked = true,
           );
 
@@ -391,12 +413,47 @@ void main() {
                 required title,
                 required body,
                 required pinned,
+                required color,
               }) {},
         );
 
         await tester.tap(find.byKey(const ValueKey('note-form-pin')));
 
         expect(toggled, 1);
+      });
+
+      testWidgets('the color is handed to onColorChanged when given', (
+        tester,
+      ) async {
+        final chosen = <NoteColor>[];
+        await pump(
+          tester,
+          initial: saved,
+          onColorChanged: chosen.add,
+          onToggleLock:
+              ({
+                required folderId,
+                required title,
+                required body,
+                required pinned,
+                required color,
+              }) {},
+        );
+
+        await tester.tap(find.byKey(const ValueKey('note-form-color')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('note-color-blue')));
+        await tester.pumpAndSettle();
+
+        expect(chosen, [NoteColor.blue]);
+        expect(
+          tester
+              .widget<IconButton>(
+                find.byKey(const ValueKey('note-form-submit')),
+              )
+              .onPressed,
+          isNull,
+        );
       });
 
       testWidgets('going back with unsaved changes asks first', (tester) async {
@@ -411,6 +468,7 @@ void main() {
                 required title,
                 required body,
                 required pinned,
+                required color,
               }) {},
         );
         await tester.enterText(

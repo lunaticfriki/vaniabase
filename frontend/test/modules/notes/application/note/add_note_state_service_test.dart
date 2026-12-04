@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:core/modules/notes/domain/value_objects/note_color.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/application/note/add_note_state_service.dart';
 import 'package:frontend/modules/notes/application/note/note_write_service.dart';
@@ -9,6 +10,8 @@ class MockNoteWriteService extends Mock implements NoteWriteService {}
 void main() {
   late MockNoteWriteService writeService;
 
+  setUpAll(() => registerFallbackValue(NoteColor.none));
+
   setUp(() {
     writeService = MockNoteWriteService();
     when(
@@ -17,6 +20,7 @@ void main() {
         title: any(named: 'title'),
         body: any(named: 'body'),
         pinned: any(named: 'pinned'),
+        color: any(named: 'color'),
       ),
     ).thenAnswer((_) async => 'note-1');
   });
@@ -30,6 +34,7 @@ void main() {
         title: '  Paella  ',
         body: '\nRice\n',
         pinned: true,
+        color: NoteColor.orange,
       ),
       expect: () => [
         isA<AddNoteInProgress>(),
@@ -41,6 +46,7 @@ void main() {
           title: 'Paella',
           body: 'Rice',
           pinned: true,
+          color: NoteColor.orange,
         ),
       ).called(1),
     );

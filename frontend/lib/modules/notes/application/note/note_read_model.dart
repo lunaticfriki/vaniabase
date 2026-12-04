@@ -1,3 +1,5 @@
+import 'package:core/modules/notes/domain/value_objects/note_color.dart';
+
 class NoteReadModel {
   const NoteReadModel({
     required this.id,
@@ -9,6 +11,7 @@ class NoteReadModel {
     required this.createdAt,
     required this.updatedAt,
     this.locked = false,
+    this.color = NoteColor.none,
     this.position = 0,
   });
 
@@ -21,6 +24,8 @@ class NoteReadModel {
 
   final bool locked;
 
+  final NoteColor color;
+
   final double position;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -31,6 +36,7 @@ class NoteReadModel {
     String? body,
     bool? pinned,
     bool? locked,
+    NoteColor? color,
     double? position,
     DateTime? updatedAt,
   }) {
@@ -42,6 +48,7 @@ class NoteReadModel {
       body: body ?? this.body,
       pinned: pinned ?? this.pinned,
       locked: locked ?? this.locked,
+      color: color ?? this.color,
       position: position ?? this.position,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

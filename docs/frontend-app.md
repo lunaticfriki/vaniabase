@@ -38,6 +38,7 @@ screen on-screen.
 | `/publishers` | Publishers, browsable by first letter | yes |
 | `/search` | Debounced text search across the catalog's items and the user's notes | yes |
 | `/notes` | Notes browser: folders, and the notes of the selected one (`?folder=<id>` preselects) | yes |
+| `/notes/all` | Every note from every folder, most recently updated first (the Notes menu's home) | yes |
 | `/notes/pinned` | Pinned notes from every folder | yes |
 | `/notes/new` | Write a note (`?folder=<id>` preselects its folder) | yes |
 | `/notes/:id` | A note, open for editing: write, move, pin, lock or delete it | yes |
@@ -80,11 +81,13 @@ added (`app_header_view.dart`):
   item and import. On wide screens it's a single dropdown button
   (`_DatabaseMenuButton`). In the narrow hamburger menu "Database" is a
   module row of its own: tapping it opens its home, the complete
-  collection (`/items`), just as tapping "Notes" opens `/notes`. Its
+  collection (`/items`), just as tapping "Notes" opens all notes (`/notes/all`). Its
   pages are listed under it, indented by `navSubItemIndent` (32px, an
   icon plus its gap) so their icons line up under the "Database" label.
-- **Notes** is built the same way, right after it: "All notes" (`/notes`)
-  and "Pinned" (`/notes/pinned`), more to come. Every module is a
+- **Notes** is built the same way, right after it: "All notes"
+  (`/notes/all`, also the module's home), "Folders" (`/notes`, the folder
+  browser, `onNavigateNoteFolders`) and "Pinned" (`/notes/pinned`), more
+  to come. Every module is a
   `_NavModule` (a `home` entry plus its `items`). On wide screens each is a
   `_ModuleMenuButton` dropdown labelled with icon and name ("Database",
   "Notes"). In the narrow menu each is a module row (`_moduleMenuItem`:
@@ -162,10 +165,10 @@ one, and watches that folder's notes in the user's own order (see
 selects its folder. It runs again whenever the path changes, not only the
 note id. When a note is saved into another folder, the note page itself
 calls `selectFolder` so the sidebar follows it.
-`/notes/pinned` and `/notes/new` are declared before `/notes/:id` so
-"pinned" and "new" aren't read as note ids.
+`/notes/all`, `/notes/pinned` and `/notes/new` are declared before
+`/notes/:id` so "all", "pinned" and "new" aren't read as note ids.
 
-`/notes/pinned` (`PinnedNotesContainer` → `PinnedNotesView`, backed by
+`/notes/pinned` (`PinnedNotesContainer` → `NoteGridPageView`, backed by
 `PinnedNotesStateService`) shows pinned notes from every folder, most
 recently updated first, as the same card grid as a folder's notes
 (`NoteCardView` with `noteCardGridDelegate`, no drag handle, since the
@@ -177,6 +180,18 @@ index (`owner_id`, `pinned`, `updated_at` desc) in
 shows Firestore's error. The sidebar stays on this page but highlights no
 folder (`NotesShellContainer` passes no selected folder for this path),
 since the page spans them all.
+
+`/notes/all` (`AllNotesContainer` → `NoteGridPageView`, backed by
+`AllNotesStateService`) is the same page for every note: "All notes",
+how many there are, and the card grid, most recently updated first, each
+card with its pin button ("No notes yet." when there are none). It
+watches `NoteReadService.watchAll()` with no filter, which uses the same
+(`owner_id`, `updated_at` desc) index as home's "Latest notes". It's what
+the menu's "Notes" and "All notes" entries and home's "See all" open, the
+way "Database" opens the complete collection; the folder browser
+(`/notes`) is the menu's "Folders". Like `/notes/pinned`, the sidebar
+stays but highlights no folder. `NoteGridPageView` takes the title and
+empty message, so both pages share it.
 
 - **Wide screens** (≥ `notesBrowserWideBreakpoint`, 700px): the layout
   draws the folder sidebar (`NoteFolderSidebarView`) next to the current
@@ -204,13 +219,13 @@ Home's "Latest notes" section is `LatestNotesContainer`, which shows the
 8 most recently updated notes across all folders, as the same cards as
 the notes browser (`NoteCardView`, laid out with `noteCardGridDelegate`
 in a non-scrolling grid, no drag handle). Its title and "See
-all" link are always visible (`LatestNotesView`): a spinner while
+all" link (to `/notes/all`) are always visible (`LatestNotesView`): a spinner while
 loading, the error message on failure (for example, while a Firestore
 index is still building), "No notes yet." when empty. The catalog module
 doesn't import it: `app_router.dart` hands it to `HomeContainer` through
 `extraSections`, so the router stays the only place that composes
 modules. The mappers tolerate documents created by hand in the Firebase
-console (missing `body`/`pinned`, or dates stored as strings).
+console (missing `body`/`pinned`/`color`, or dates stored as strings).
 
 #### Writing notes and folders
 
@@ -227,6 +242,25 @@ console (missing `body`/`pinned`, or dates stored as strings).
   too), so a newly pinned or unpinned note also moves to the top of
   "Latest notes". Without `onTogglePin` the card
   only shows a pin icon on pinned notes.
+
+- **Note colours**: like Google Keep, each note can have a background
+  colour so notes are easy to tell apart. The choices are the layout's
+  accent colours (`AppAccentColor`: purple, magenta, yellow, blue, green,
+  orange, teal) plus "No color", picked from the swatch icon
+  (`NoteColorPickerView`, tooltip "Note color") at the start of the
+  editor's icon row. The swatches are the same `ColorSwatchView` the
+  header's accent picker uses. On `/notes/new` the colour is part of what
+  "Create note" saves. On an open note it's written right away, like the
+  pin (`EditNoteStateService.recolor`, also on a locked note), and doesn't
+  wait for Save. The note's colour is stored as `color` on its Firestore
+  document (the `NoteColor` name, `none` by default; a missing or unknown
+  value reads as `none`). A coloured note's card (`NoteCardView`) and
+  editor (`NoteFormView`) get a background of that colour blended over
+  the surface (`noteColorBackgroundUtil`: 25% in light mode, 30% in dark),
+  so the text stays readable, and the card's offset block takes the full
+  colour instead of the accent. A note with no colour looks as before.
+  `noteColorSeedUtil` maps a `NoteColor` to the `AppAccentColor` with the
+  same name; a test keeps the two lists in sync.
 
 - **Folders**: "New folder" is the `+` button next to "Folders" in the
   sidebar (wide), the first chip before the folder chips (narrow), or the
@@ -276,8 +310,8 @@ console (missing `body`/`pinned`, or dates stored as strings).
     when the note was last edited ("New note" on a new one) and the
     folder's name. The folder is plain text (no underline or dropdown
     arrow); tapping it opens a menu of folders to move the note to.
-    Under the header, a **row of icons**, also right-aligned: pin, lock,
-    delete and save (a save icon, tooltip "Save" / "Create note"). The
+    Under the header, a **row of icons**, also right-aligned: colour, pin,
+    lock, delete and save (a save icon, tooltip "Save" / "Create note"). The
     body scrolls under them, so a long note never pushes save off screen.
     Ctrl+S / Cmd+S saves too.
   - The **title** is fixed under the icon row too; only the body scrolls.
@@ -322,7 +356,7 @@ console (missing `body`/`pinned`, or dates stored as strings).
 - **Ordering notes**: within a folder, notes are in whatever order the
   user leaves them. `/notes` is a grid of cards (`NoteCardView`, at most
   280px wide, styled like the catalog's `ItemCardView`: square, flat, over
-  an offset accent-coloured block), each showing the date, title and the
+  an offset accent-coloured block, or the note's colour if it has one), each showing the date, title and the
   first lines of the body as plain text (`richTextPlainTextUtil` strips
   the Markdown, so `**rice**` previews as "rice"; search matches against
   that same plain text). Drag a card by its handle (the grip icon in its

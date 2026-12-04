@@ -163,7 +163,10 @@ not something the entity can guarantee on its own.
 **Note** (`modules/notes/domain/entities/note.dart`) — an owner, the
 `NoteFolderId` it belongs to, a **NoteTitle** (1-200 characters), a
 **NoteBody** (up to 100,000 characters, empty allowed via
-`NoteBody.empty()`), a `pinned` flag, a `locked` flag and a `position`.
+`NoteBody.empty()`), a `pinned` flag, a `locked` flag, a **NoteColor**
+(`none` or one of purple, magenta, yellow, blue, green, orange, teal;
+`NoteColor.parse` throws `InvalidNoteColorError` on any other name) and a
+`position`.
 Behaviour:
 
 - `update(title:, body:)` changes only what is given. On a locked note it
@@ -175,6 +178,9 @@ Behaviour:
   moving to the folder it is already in is a no-op, so it doesn't bump
   `updatedAt`.
 - `pin()` / `unpin()` are idempotent for the same reason.
+- `recolor(color)` sets the background colour the user tells notes apart
+  by. Like pinning it's organising, so a locked note can be recoloured;
+  recolouring with the same colour is a no-op.
 - `position` is the note's free order within its folder (lower comes
   first), set by the user dragging notes around. `Note.topPositionFor(at)`
   is minus `at` in milliseconds, so a new note starts above every note

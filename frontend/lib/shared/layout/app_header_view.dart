@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/shared/session/session_state_service.dart';
+import 'package:frontend/shared/layout/color_swatch_view.dart';
 import 'package:frontend/shared/theme/accent_color_state_service.dart';
 import 'package:frontend/shared/theme/app_theme.dart';
 import 'package:frontend/shared/theme/theme_state_service.dart';
@@ -67,7 +68,7 @@ Future<void> _showResponsiveMenu(
           runSpacing: 8,
           children: [
             for (final color in AppAccentColor.values)
-              _AccentColorSwatch(
+              ColorSwatchView(
                 color: color.seed,
                 size: 24,
                 selected: color == accentColor,
@@ -210,44 +211,6 @@ PopupMenuItem<ThemeMode> _themeModeMenuItem(
   );
 }
 
-class _AccentColorSwatch extends StatelessWidget {
-  const _AccentColorSwatch({
-    required this.color,
-    this.size = 18,
-    this.selected = false,
-    this.onTap,
-  });
-
-  final Color color;
-  final double size;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final swatch = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: selected
-            ? Border.all(
-                color: Theme.of(context).colorScheme.onSurface,
-                width: 2,
-              )
-            : null,
-      ),
-    );
-    if (onTap == null) return swatch;
-    return InkWell(
-      onTap: onTap,
-      customBorder: const CircleBorder(),
-      child: Padding(padding: const EdgeInsets.all(4), child: swatch),
-    );
-  }
-}
-
 class _NavModule {
   const _NavModule({required this.home, required this.items});
 
@@ -283,6 +246,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
     required this.onNavigateAddItem,
     required this.onNavigateImport,
     required this.onNavigateNotes,
+    required this.onNavigateNoteFolders,
     required this.onNavigatePinnedNotes,
     required this.onLogout,
     super.key,
@@ -302,6 +266,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onNavigateAddItem;
   final VoidCallback onNavigateImport;
   final VoidCallback onNavigateNotes;
+  final VoidCallback onNavigateNoteFolders;
   final VoidCallback onNavigatePinnedNotes;
   final VoidCallback onLogout;
 
@@ -393,6 +358,11 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
             onTap: onNavigateNotes,
           ),
           _NavItem(
+            label: 'Folders',
+            icon: Pixel.folder,
+            onTap: onNavigateNoteFolders,
+          ),
+          _NavItem(
             label: 'Pinned',
             icon: Pixel.pin,
             onTap: onNavigatePinnedNotes,
@@ -451,7 +421,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
                         ),
                         PopupMenuButton<AppAccentColor>(
                           tooltip: 'Accent color',
-                          icon: _AccentColorSwatch(color: accentColor.seed),
+                          icon: ColorSwatchView(color: accentColor.seed),
                           onSelected: onAccentChanged,
                           itemBuilder: (context) => [
                             PopupMenuItem<AppAccentColor>(
@@ -461,7 +431,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
                                 runSpacing: 8,
                                 children: [
                                   for (final color in AppAccentColor.values)
-                                    _AccentColorSwatch(
+                                    ColorSwatchView(
                                       color: color.seed,
                                       size: 24,
                                       selected: color == accentColor,

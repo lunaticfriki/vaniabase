@@ -4,9 +4,11 @@ import 'package:frontend/composition_root.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 import 'package:frontend/modules/notes/application/pinned_notes/pinned_notes_state_service.dart';
-import 'package:frontend/modules/notes/presentation/pinned_notes/pinned_notes_view.dart';
+import 'package:frontend/modules/notes/presentation/note_grid_page/note_grid_page_view.dart';
 import 'package:frontend/modules/notes/presentation/toggle_note_pin_util.dart';
 import 'package:go_router/go_router.dart';
+
+const pinnedNotesTitle = 'Pinned';
 
 class PinnedNotesContainer extends StatefulWidget {
   const PinnedNotesContainer({super.key});
@@ -48,7 +50,9 @@ class _PinnedNotesContainerState extends State<PinnedNotesContainer> {
               child: Text(message, textAlign: TextAlign.center),
             ),
           ),
-          PinnedNotesLoaded(:final notes) => PinnedNotesView(
+          PinnedNotesLoaded(:final notes) => NoteGridPageView(
+            title: pinnedNotesTitle,
+            emptyMessage: 'No pinned notes.',
             notes: notes,
             onNoteTap: (note) => context.push('/notes/${note.id}'),
             onTogglePin: (note) => toggleNotePinUtil(

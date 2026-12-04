@@ -2,6 +2,7 @@ import 'package:core/modules/identity/domain/value_objects/user_id.dart';
 import 'package:core/modules/notes/domain/entities/note.dart';
 import 'package:core/modules/notes/domain/errors/note_locked_error.dart';
 import 'package:core/modules/notes/domain/value_objects/note_body.dart';
+import 'package:core/modules/notes/domain/value_objects/note_color.dart';
 import 'package:core/modules/notes/domain/value_objects/note_folder_id.dart';
 import 'package:core/modules/notes/domain/value_objects/note_id.dart';
 import 'package:core/modules/notes/domain/value_objects/note_title.dart';
@@ -15,6 +16,7 @@ Note _persistedNote({
   NoteFolderId? folderId,
   bool pinned = false,
   bool locked = false,
+  NoteColor color = NoteColor.none,
 }) {
   final at = Timestamp.at(DateTime(2026, 1, 1));
   return Note.fromPersistence(
@@ -25,6 +27,7 @@ Note _persistedNote({
     body: NoteBody.create('Milk'),
     pinned: pinned,
     locked: locked,
+    color: color,
     position: 5,
     createdAt: at,
     updatedAt: at,
@@ -50,6 +53,7 @@ void main() {
       expect(note.body, NoteBody.create('Build a notes module'));
       expect(note.pinned, isFalse);
       expect(note.locked, isFalse);
+      expect(note.color, NoteColor.none);
       expect(note.position, Note.topPositionFor(note.createdAt));
       expect(note.id, isNot(equals(NoteId.empty())));
       expect(note.createdAt, note.updatedAt);
@@ -176,6 +180,44 @@ void main() {
       note.pin();
 
       expect(note.updatedAt, before);
+    });
+
+    test('create keeps the given color', () {
+      final note = Note.create(
+        ownerId: UserMother.random().id,
+        folderId: NoteFolderId.generate(),
+        title: NoteTitle.create('Ideas'),
+        color: NoteColor.yellow,
+      );
+
+      expect(note.color, NoteColor.yellow);
+    });
+
+    test('recolor changes the color and bumps updatedAt', () {
+      final note = _persistedNote();
+      final before = note.updatedAt;
+
+      note.recolor(NoteColor.teal);
+
+      expect(note.color, NoteColor.teal);
+      expect(note.updatedAt, isNot(before));
+    });
+
+    test('recoloring with the same color does not bump updatedAt', () {
+      final note = _persistedNote(color: NoteColor.blue);
+      final before = note.updatedAt;
+
+      note.recolor(NoteColor.blue);
+
+      expect(note.updatedAt, before);
+    });
+
+    test('a locked note can still be recolored', () {
+      final note = _persistedNote(locked: true);
+
+      note.recolor(NoteColor.green);
+
+      expect(note.color, NoteColor.green);
     });
 
     test('isOwnedBy is true only for its owner', () {

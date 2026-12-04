@@ -37,7 +37,7 @@ class _LatestNotesContainerState extends State<LatestNotesContainer> {
   @override
   Widget build(BuildContext context) {
     void onNoteTap(NoteReadModel note) => context.push('/notes/${note.id}');
-    void onSeeAll() => context.go('/notes');
+    void onSeeAll() => context.go('/notes/all');
 
     return BlocProvider.value(
       value: _stateService,

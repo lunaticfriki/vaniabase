@@ -1,6 +1,7 @@
 import 'package:core/modules/identity/domain/value_objects/user_id.dart';
 import 'package:core/modules/notes/domain/errors/note_locked_error.dart';
 import 'package:core/modules/notes/domain/value_objects/note_body.dart';
+import 'package:core/modules/notes/domain/value_objects/note_color.dart';
 import 'package:core/modules/notes/domain/value_objects/note_folder_id.dart';
 import 'package:core/modules/notes/domain/value_objects/note_id.dart';
 import 'package:core/modules/notes/domain/value_objects/note_title.dart';
@@ -16,6 +17,7 @@ class Note {
     this._body,
     this._pinned,
     this._locked,
+    this._color,
     this._position,
     this._updatedAt,
   );
@@ -25,6 +27,7 @@ class Note {
     required NoteFolderId folderId,
     required NoteTitle title,
     NoteBody? body,
+    NoteColor color = NoteColor.none,
   }) {
     final now = Timestamp.now();
     return Note._(
@@ -36,6 +39,7 @@ class Note {
       body ?? NoteBody.empty(),
       false,
       false,
+      color,
       topPositionFor(now),
       now,
     );
@@ -50,6 +54,7 @@ class Note {
     required bool pinned,
     required bool locked,
     required double position,
+    NoteColor color = NoteColor.none,
     required Timestamp createdAt,
     required Timestamp updatedAt,
   }) {
@@ -62,6 +67,7 @@ class Note {
       body,
       pinned,
       locked,
+      color,
       position,
       updatedAt,
     );
@@ -78,6 +84,7 @@ class Note {
       NoteBody.empty(),
       false,
       false,
+      NoteColor.none,
       0,
       now,
     );
@@ -92,6 +99,7 @@ class Note {
   NoteBody _body;
   bool _pinned;
   bool _locked;
+  NoteColor _color;
   double _position;
   Timestamp _updatedAt;
 
@@ -101,6 +109,8 @@ class Note {
   bool get pinned => _pinned;
 
   bool get locked => _locked;
+
+  NoteColor get color => _color;
 
   double get position => _position;
   Timestamp get updatedAt => _updatedAt;
@@ -142,6 +152,12 @@ class Note {
   void _setPinned(bool value) {
     if (value == _pinned) return;
     _pinned = value;
+    _updatedAt = Timestamp.now();
+  }
+
+  void recolor(NoteColor color) {
+    if (color == _color) return;
+    _color = color;
     _updatedAt = Timestamp.now();
   }
 

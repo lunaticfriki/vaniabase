@@ -35,6 +35,7 @@ void main() {
     VoidCallback? onNavigateTags,
     VoidCallback? onNavigateItems,
     VoidCallback? onNavigateNotes,
+    VoidCallback? onNavigateNoteFolders,
     VoidCallback? onNavigatePinnedNotes,
   }) {
     return MultiBlocProvider(
@@ -60,6 +61,7 @@ void main() {
             onNavigateAddItem: () {},
             onNavigateImport: () {},
             onNavigateNotes: onNavigateNotes ?? () {},
+            onNavigateNoteFolders: onNavigateNoteFolders ?? () {},
             onNavigatePinnedNotes: onNavigatePinnedNotes ?? () {},
             onLogout: () {},
           ),
@@ -137,10 +139,30 @@ void main() {
 
     expect(find.text('All notes'), findsOneWidget);
     expect(find.text('Complete collection'), findsNothing);
+    expect(find.text('Folders'), findsOneWidget);
     await tester.tap(find.text('Pinned'));
     await tester.pumpAndSettle();
 
     expect(navigatedToPinned, isTrue);
+  });
+
+  testWidgets('wide screen: Folders opens the folder browser', (tester) async {
+    tester.view.physicalSize = const Size(1024, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var navigatedToFolders = false;
+
+    await tester.pumpWidget(
+      buildApp(onNavigateNoteFolders: () => navigatedToFolders = true),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Notes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Folders'));
+    await tester.pumpAndSettle();
+
+    expect(navigatedToFolders, isTrue);
   });
 
   testWidgets('wide screen: picking a Database entry navigates there', (
@@ -295,6 +317,7 @@ void main() {
               onNavigateAddItem: () {},
               onNavigateImport: () {},
               onNavigateNotes: () {},
+              onNavigateNoteFolders: () {},
               onNavigatePinnedNotes: () {},
               onLogout: () {},
             ),
@@ -346,6 +369,7 @@ void main() {
             onNavigateAddItem: () {},
             onNavigateImport: () {},
             onNavigateNotes: () {},
+            onNavigateNoteFolders: () {},
             onNavigatePinnedNotes: () {},
             onLogout: () {},
           ),

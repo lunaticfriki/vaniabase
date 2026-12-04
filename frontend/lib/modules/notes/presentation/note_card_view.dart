@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/application/shared/format_note_date_util.dart';
+import 'package:frontend/modules/notes/presentation/note_color/note_color_background_util.dart';
+import 'package:frontend/modules/notes/presentation/note_color/note_color_seed_util.dart';
 import 'package:frontend/shared/rich_text_editor/rich_text_plain_text_util.dart';
 import 'package:pixelarticons/pixel.dart';
 
@@ -36,6 +38,7 @@ class NoteCardView extends StatelessWidget {
     final theme = Theme.of(context);
     final excerpt = richTextPlainTextUtil(note.body).trim();
     final card = Card(
+      color: noteColorBackgroundUtil(note.color, theme),
       margin: EdgeInsets.zero,
       elevation: 0,
       clipBehavior: Clip.antiAlias,
@@ -143,7 +146,9 @@ class NoteCardView extends StatelessWidget {
           top: _shadowInset,
           right: 0,
           bottom: 0,
-          child: Container(color: theme.colorScheme.primary),
+          child: Container(
+            color: noteColorSeedUtil(note.color) ?? theme.colorScheme.primary,
+          ),
         ),
         Padding(
           padding: const EdgeInsets.only(

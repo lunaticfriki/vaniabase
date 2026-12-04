@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:core/modules/notes/domain/value_objects/note_color.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/application/note/edit_note_state_service.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
@@ -22,6 +23,8 @@ void main() {
     title: 'Paella',
   );
 
+  setUpAll(() => registerFallbackValue(NoteColor.none));
+
   setUp(() {
     readService = MockNoteReadService();
     writeService = MockNoteWriteService();
@@ -34,6 +37,7 @@ void main() {
         body: any(named: 'body'),
         pinned: any(named: 'pinned'),
         locked: any(named: 'locked'),
+        color: any(named: 'color'),
       ),
     ).thenAnswer((_) async {});
     when(() => writeService.delete(id: 'n1')).thenAnswer((_) async {});
@@ -220,6 +224,46 @@ void main() {
       ],
       verify: (_) =>
           verify(() => writeService.update(id: 'n1', pinned: true)).called(1),
+    );
+
+    blocTest<EditNoteStateService, EditNoteState>(
+      'recolors right away, without touching the text',
+      build: build,
+      act: (service) async {
+        await _settleLoad();
+        await service.recolor(NoteColor.yellow);
+      },
+      skip: 2,
+      expect: () => [
+        isA<EditNoteReady>().having(
+          (s) => s.note.color,
+          'color',
+          NoteColor.yellow,
+        ),
+      ],
+      verify: (_) => verify(
+        () => writeService.update(id: 'n1', color: NoteColor.yellow),
+      ).called(1),
+    );
+
+    blocTest<EditNoteStateService, EditNoteState>(
+      'recolors a locked note too',
+      setUp: () => when(
+        () => readService.getById(id: 'n1'),
+      ).thenAnswer((_) async => note.copyWith(locked: true)),
+      build: build,
+      act: (service) async {
+        await _settleLoad();
+        await service.recolor(NoteColor.teal);
+      },
+      skip: 2,
+      expect: () => [
+        isA<EditNoteReady>().having(
+          (s) => s.note.color,
+          'color',
+          NoteColor.teal,
+        ),
+      ],
     );
 
     blocTest<EditNoteStateService, EditNoteState>(

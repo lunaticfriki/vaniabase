@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/presentation/note_card_view.dart';
-import 'package:frontend/modules/notes/presentation/pinned_notes/pinned_notes_view.dart';
+import 'package:frontend/modules/notes/presentation/note_grid_page/note_grid_page_view.dart';
 
 import '../../application/note/note_read_model_mother.dart';
 
 void main() {
-  group('PinnedNotesView', () {
+  group('NoteGridPageView', () {
     testWidgets('shows the pinned notes as cards, each with an unpin button', (
       tester,
     ) async {
@@ -14,7 +14,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: PinnedNotesView(
+            body: NoteGridPageView(
+              title: 'Pinned',
+              emptyMessage: 'No pinned notes.',
               notes: [
                 NoteReadModelMother.random(id: 'a', pinned: true),
                 NoteReadModelMother.random(id: 'b', pinned: true),
@@ -26,7 +28,7 @@ void main() {
         ),
       );
 
-      expect(find.text(pinnedNotesTitle), findsOneWidget);
+      expect(find.text('Pinned'), findsOneWidget);
       expect(find.text('2 notes'), findsOneWidget);
       expect(find.byType(NoteCardView), findsNWidgets(2));
       expect(find.byTooltip('Unpin'), findsNWidgets(2));
@@ -39,7 +41,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: PinnedNotesView(
+            body: NoteGridPageView(
+              title: 'Pinned',
+              emptyMessage: 'No pinned notes.',
               notes: const [],
               onNoteTap: (_) {},
               onTogglePin: (_) {},

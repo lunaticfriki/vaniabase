@@ -71,11 +71,13 @@ class _AddNoteContainerState extends State<AddNoteContainer> {
                         required title,
                         required body,
                         required pinned,
+                        required color,
                       }) => _stateService.submit(
                         folderId: folderId,
                         title: title,
                         body: body,
                         pinned: pinned,
+                        color: color,
                       ),
                   onBack: () => context.canPop()
                       ? context.pop()

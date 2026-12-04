@@ -75,7 +75,8 @@ class AppShellView extends StatelessWidget {
               onNavigateSearch: () => context.go('/search'),
               onNavigateAddItem: () => context.go('/items/new'),
               onNavigateImport: () => context.go('/items/import'),
-              onNavigateNotes: () => context.go('/notes'),
+              onNavigateNotes: () => context.go('/notes/all'),
+              onNavigateNoteFolders: () => context.go('/notes'),
               onNavigatePinnedNotes: () => context.go('/notes/pinned'),
               onLogout: () async {
                 await context.read<SessionStateService>().clear();

@@ -2,16 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/presentation/note_card_view.dart';
 
-const pinnedNotesTitle = 'Pinned';
-
-class PinnedNotesView extends StatelessWidget {
-  const PinnedNotesView({
+class NoteGridPageView extends StatelessWidget {
+  const NoteGridPageView({
+    required this.title,
+    required this.emptyMessage,
     required this.notes,
     required this.onNoteTap,
     required this.onTogglePin,
     super.key,
   });
 
+  final String title;
+  final String emptyMessage;
   final List<NoteReadModel> notes;
   final void Function(NoteReadModel note) onNoteTap;
   final void Function(NoteReadModel note) onTogglePin;
@@ -26,9 +28,9 @@ class PinnedNotesView extends StatelessWidget {
         padding: _padding,
         children: [
           header,
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: Text('No pinned notes.')),
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(child: Text(emptyMessage)),
           ),
         ],
       );
@@ -65,7 +67,7 @@ class PinnedNotesView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          pinnedNotesTitle,
+          title,
           style: theme.textTheme.headlineSmall?.copyWith(
             color: theme.colorScheme.primary,
           ),
