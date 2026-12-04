@@ -5,7 +5,7 @@ import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 
-const latestNotesCount = 5;
+const latestNotesCount = 8;
 
 sealed class LatestNotesState {
   const LatestNotesState();

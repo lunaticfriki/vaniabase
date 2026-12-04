@@ -51,7 +51,7 @@ void main() {
       'never shows more than latestNotesCount notes',
       setUp: () => when(
         () => readService.watchAll(limit: latestNotesCount),
-      ).thenAnswer((_) => Stream.value(NoteReadModelMother.list(8))),
+      ).thenAnswer((_) => Stream.value(NoteReadModelMother.list(12))),
       build: () => LatestNotesStateService(readService, writeService),
       expect: () => [
         isA<LatestNotesLoaded>().having(

@@ -201,7 +201,7 @@ not as `ListTile`s. A `ListTile` paints its highlight on the nearest ancestor
 the selected highlight visible but the sidebar text missing.
 
 Home's "Latest notes" section is `LatestNotesContainer`, which shows the
-5 most recently updated notes across all folders, as the same cards as
+8 most recently updated notes across all folders, as the same cards as
 the notes browser (`NoteCardView`, laid out with `noteCardGridDelegate`
 in a non-scrolling grid, no drag handle). Its title and "See
 all" link are always visible (`LatestNotesView`): a spinner while
