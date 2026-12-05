@@ -1,4 +1,5 @@
 import 'package:core/modules/notes/domain/value_objects/note_color.dart';
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
@@ -84,6 +85,11 @@ class EditNoteStateService extends Cubit<EditNoteState> {
   Future<void> recolor(NoteColor color) => _write(
     (note) => note.copyWith(color: color),
     (_) => _writeService.update(id: _noteId, color: color),
+  );
+
+  Future<void> changeImportance(NoteImportance importance) => _write(
+    (note) => note.copyWith(importance: importance),
+    (_) => _writeService.update(id: _noteId, importance: importance),
   );
 
   Future<void> delete() async {

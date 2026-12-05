@@ -5,6 +5,7 @@ import 'package:frontend/modules/notes/application/all_notes/all_notes_state_ser
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 import 'package:frontend/modules/notes/presentation/note_grid_page/note_grid_page_view.dart';
+import 'package:frontend/modules/notes/presentation/change_note_importance_util.dart';
 import 'package:frontend/modules/notes/presentation/toggle_note_pin_util.dart';
 import 'package:go_router/go_router.dart';
 
@@ -56,6 +57,10 @@ class _AllNotesContainerState extends State<AllNotesContainer> {
             onTogglePin: (note) => toggleNotePinUtil(
               context,
               () => _stateService.togglePinned(note),
+            ),
+            onImportanceChanged: (note, importance) => changeNoteImportanceUtil(
+              context,
+              () => _stateService.changeImportance(note, importance),
             ),
           ),
         },

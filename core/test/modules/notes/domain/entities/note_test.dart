@@ -5,6 +5,7 @@ import 'package:core/modules/notes/domain/value_objects/note_body.dart';
 import 'package:core/modules/notes/domain/value_objects/note_color.dart';
 import 'package:core/modules/notes/domain/value_objects/note_folder_id.dart';
 import 'package:core/modules/notes/domain/value_objects/note_id.dart';
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:core/modules/notes/domain/value_objects/note_title.dart';
 import 'package:core/shared/value_objects/timestamp.dart';
 import 'package:test/test.dart';
@@ -17,6 +18,7 @@ Note _persistedNote({
   bool pinned = false,
   bool locked = false,
   NoteColor color = NoteColor.none,
+  NoteImportance importance = NoteImportance.low,
 }) {
   final at = Timestamp.at(DateTime(2026, 1, 1));
   return Note.fromPersistence(
@@ -28,6 +30,7 @@ Note _persistedNote({
     pinned: pinned,
     locked: locked,
     color: color,
+    importance: importance,
     position: 5,
     createdAt: at,
     updatedAt: at,
@@ -54,6 +57,7 @@ void main() {
       expect(note.pinned, isFalse);
       expect(note.locked, isFalse);
       expect(note.color, NoteColor.none);
+      expect(note.importance, NoteImportance.low);
       expect(note.position, Note.topPositionFor(note.createdAt));
       expect(note.id, isNot(equals(NoteId.empty())));
       expect(note.createdAt, note.updatedAt);
@@ -218,6 +222,44 @@ void main() {
       note.recolor(NoteColor.green);
 
       expect(note.color, NoteColor.green);
+    });
+
+    test('create keeps the given importance', () {
+      final note = Note.create(
+        ownerId: UserMother.random().id,
+        folderId: NoteFolderId.generate(),
+        title: NoteTitle.create('Ideas'),
+        importance: NoteImportance.high,
+      );
+
+      expect(note.importance, NoteImportance.high);
+    });
+
+    test('changeImportance changes the importance and bumps updatedAt', () {
+      final note = _persistedNote();
+      final before = note.updatedAt;
+
+      note.changeImportance(NoteImportance.mid);
+
+      expect(note.importance, NoteImportance.mid);
+      expect(note.updatedAt, isNot(before));
+    });
+
+    test('changing to the same importance does not bump updatedAt', () {
+      final note = _persistedNote(importance: NoteImportance.high);
+      final before = note.updatedAt;
+
+      note.changeImportance(NoteImportance.high);
+
+      expect(note.updatedAt, before);
+    });
+
+    test('a locked note can still change its importance', () {
+      final note = _persistedNote(locked: true);
+
+      note.changeImportance(NoteImportance.high);
+
+      expect(note.importance, NoteImportance.high);
     });
 
     test('isOwnedBy is true only for its owner', () {

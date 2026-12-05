@@ -49,6 +49,7 @@ void main() {
             onFolderSelected: (_) {},
             onNoteTap: (_) {},
             onTogglePin: onTogglePin ?? (_) {},
+            onImportanceChanged: (_, _) {},
             onReorder: onReorder ?? (_, _) {},
             onNewNote: onNewNote ?? () {},
             onNewFolder: onNewFolder ?? () {},

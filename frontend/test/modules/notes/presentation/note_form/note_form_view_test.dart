@@ -1,4 +1,5 @@
 import 'package:core/modules/notes/domain/value_objects/note_color.dart';
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,7 @@ typedef _Submitted = ({
   String body,
   bool pinned,
   NoteColor color,
+  NoteImportance importance,
 });
 
 void main() {
@@ -29,6 +31,7 @@ void main() {
     VoidCallback? onBack,
     VoidCallback? onTogglePin,
     ValueChanged<NoteColor>? onColorChanged,
+    ValueChanged<NoteImportance>? onImportanceChanged,
     NoteFormSubmit? onToggleLock,
     String? errorMessage,
     Size size = const Size(1000, 1400),
@@ -55,17 +58,20 @@ void main() {
                   required body,
                   required pinned,
                   required color,
+                  required importance,
                 }) => submitted.add((
                   folderId: folderId,
                   title: title,
                   body: body,
                   pinned: pinned,
                   color: color,
+                  importance: importance,
                 )),
             onBack: onBack ?? () {},
             onDelete: onDelete,
             onTogglePin: onTogglePin,
             onColorChanged: onColorChanged,
+            onImportanceChanged: onImportanceChanged,
             onToggleLock: onToggleLock,
           ),
         ),
@@ -76,7 +82,7 @@ void main() {
 
   group('NoteFormView', () {
     testWidgets(
-      'submits what was typed, in the chosen folder, pinned and colored',
+      'submits what was typed, in the chosen folder, pinned, colored and with its importance',
       (tester) async {
         final submitted = await pump(tester);
 
@@ -93,6 +99,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('note-color-green')));
         await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('note-form-importance')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('note-importance-high')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('note-form-folder')));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Recipes').last);
@@ -107,6 +117,7 @@ void main() {
             body: 'Rice\nSaffron',
             pinned: true,
             color: NoteColor.green,
+            importance: NoteImportance.high,
           ),
         ]);
       },
@@ -249,6 +260,7 @@ void main() {
                 required body,
                 required pinned,
                 required color,
+                required importance,
               }) {},
         );
         IconButton save() =>
@@ -278,6 +290,7 @@ void main() {
                 required body,
                 required pinned,
                 required color,
+                required importance,
               }) {},
         );
         await tester.enterText(
@@ -311,6 +324,7 @@ void main() {
                   required body,
                   required pinned,
                   required color,
+                  required importance,
                 }) {},
           );
 
@@ -338,6 +352,7 @@ void main() {
                 required body,
                 required pinned,
                 required color,
+                required importance,
               }) => locked.add(body),
         );
         await tester.enterText(
@@ -370,6 +385,7 @@ void main() {
                   required body,
                   required pinned,
                   required color,
+                  required importance,
                 }) => unlocked = true,
           );
 
@@ -414,6 +430,7 @@ void main() {
                 required body,
                 required pinned,
                 required color,
+                required importance,
               }) {},
         );
 
@@ -437,6 +454,7 @@ void main() {
                 required body,
                 required pinned,
                 required color,
+                required importance,
               }) {},
         );
 
@@ -456,6 +474,42 @@ void main() {
         );
       });
 
+      testWidgets(
+        'the importance is handed to onImportanceChanged when given',
+        (tester) async {
+          final chosen = <NoteImportance>[];
+          await pump(
+            tester,
+            initial: saved,
+            onImportanceChanged: chosen.add,
+            onToggleLock:
+                ({
+                  required folderId,
+                  required title,
+                  required body,
+                  required pinned,
+                  required color,
+                  required importance,
+                }) {},
+          );
+
+          await tester.tap(find.byKey(const ValueKey('note-form-importance')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('note-importance-mid')));
+          await tester.pumpAndSettle();
+
+          expect(chosen, [NoteImportance.mid]);
+          expect(
+            tester
+                .widget<IconButton>(
+                  find.byKey(const ValueKey('note-form-submit')),
+                )
+                .onPressed,
+            isNull,
+          );
+        },
+      );
+
       testWidgets('going back with unsaved changes asks first', (tester) async {
         var wentBack = 0;
         await pump(
@@ -469,6 +523,7 @@ void main() {
                 required body,
                 required pinned,
                 required color,
+                required importance,
               }) {},
         );
         await tester.enterText(

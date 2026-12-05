@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/modules/notes/application/notes_browser/notes_browser_state_service.dart';
 import 'package:frontend/modules/notes/presentation/note_folder_dialog/note_folder_dialog_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_view.dart';
+import 'package:frontend/modules/notes/presentation/change_note_importance_util.dart';
 import 'package:frontend/modules/notes/presentation/toggle_note_pin_util.dart';
 import 'package:go_router/go_router.dart';
 
@@ -27,6 +28,13 @@ class NotesBrowserContainer extends StatelessWidget {
           onTogglePin: (note) => toggleNotePinUtil(
             context,
             () => context.read<NotesBrowserStateService>().togglePinned(note),
+          ),
+          onImportanceChanged: (note, importance) => changeNoteImportanceUtil(
+            context,
+            () => context.read<NotesBrowserStateService>().changeImportance(
+              note,
+              importance,
+            ),
           ),
           onReorder: (oldIndex, newIndex) => _reorder(context, () {
             return context.read<NotesBrowserStateService>().reorder(

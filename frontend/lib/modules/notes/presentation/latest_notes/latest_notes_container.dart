@@ -6,6 +6,7 @@ import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 import 'package:frontend/modules/notes/presentation/latest_notes/latest_notes_view.dart';
+import 'package:frontend/modules/notes/presentation/change_note_importance_util.dart';
 import 'package:frontend/modules/notes/presentation/toggle_note_pin_util.dart';
 import 'package:go_router/go_router.dart';
 
@@ -59,6 +60,10 @@ class _LatestNotesContainerState extends State<LatestNotesContainer> {
             onTogglePin: (note) => toggleNotePinUtil(
               context,
               () => _stateService.togglePinned(note),
+            ),
+            onImportanceChanged: (note, importance) => changeNoteImportanceUtil(
+              context,
+              () => _stateService.changeImportance(note, importance),
             ),
           ),
         },

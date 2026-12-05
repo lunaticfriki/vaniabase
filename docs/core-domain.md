@@ -165,8 +165,10 @@ not something the entity can guarantee on its own.
 **NoteBody** (up to 100,000 characters, empty allowed via
 `NoteBody.empty()`), a `pinned` flag, a `locked` flag, a **NoteColor**
 (`none` or one of purple, magenta, yellow, blue, green, orange, teal;
-`NoteColor.parse` throws `InvalidNoteColorError` on any other name) and a
-`position`.
+`NoteColor.parse` throws `InvalidNoteColorError` on any other name), a
+**NoteImportance** (`low`, `mid` or `high`, `low` by default;
+`NoteImportance.parse` throws `InvalidNoteImportanceError` on any other
+name) and a `position`.
 Behaviour:
 
 - `update(title:, body:)` changes only what is given. On a locked note it
@@ -181,6 +183,9 @@ Behaviour:
 - `recolor(color)` sets the background colour the user tells notes apart
   by. Like pinning it's organising, so a locked note can be recoloured;
   recolouring with the same colour is a no-op.
+- `changeImportance(importance)` sets how important the note is. It's
+  organising too, so a locked note can change it, and setting the same
+  importance is a no-op.
 - `position` is the note's free order within its folder (lower comes
   first), set by the user dragging notes around. `Note.topPositionFor(at)`
   is minus `at` in milliseconds, so a new note starts above every note

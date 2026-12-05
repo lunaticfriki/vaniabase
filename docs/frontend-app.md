@@ -232,7 +232,7 @@ index is still building), "No notes yet." when empty. The catalog module
 doesn't import it: `app_router.dart` hands it to `HomeContainer` through
 `extraSections`, so the router stays the only place that composes
 modules. The mappers tolerate documents created by hand in the Firebase
-console (missing `body`/`pinned`/`color`, or dates stored as strings).
+console (missing `body`/`pinned`/`color`/`importance`, or dates stored as strings).
 
 #### Writing notes and folders
 
@@ -268,6 +268,27 @@ console (missing `body`/`pinned`/`color`, or dates stored as strings).
   colour instead of the accent. A note with no colour looks as before.
   `noteColorSeedUtil` maps a `NoteColor` to the `AppAccentColor` with the
   same name; a test keeps the two lists in sync.
+
+- **Note importance**: each note is `low` (the default), `mid` or `high`
+  (`NoteImportance` in core). It's stored as `importance` on its Firestore
+  document (the enum's name; a missing or unknown value reads as `low`,
+  so notes written before the field existed need no migration). The
+  picker is `NoteImportancePickerView` (`note_importance/`): a signal icon
+  with one, two or three bars (`Pixel.cellularsignal1`-`3`), muted for
+  low, `tertiary` for mid and `error` for high, that opens a menu of the
+  three levels (tooltip "Importance: <level>"). It sits in two places:
+  - **On every note card** (`NoteCardView.onImportanceChanged`), next to
+    the pin, in a folder's grid, "All", "Pinned" and home's "Latest
+    notes". A choice is written right away through the page's state
+    service (`changeImportance(note, importance)` on
+    `NotesBrowserStateService`, `AllNotesStateService`,
+    `PinnedNotesStateService` and `LatestNotesStateService`); a failed
+    write shows a snack bar (`changeNoteImportanceUtil`). Without the
+    callback, the card only shows the icon for mid and high notes.
+  - **In the note view**, first in the icon row, before the colour
+    picker. On `/notes/new` it's part of what "Create note" saves; on an
+    open note it's written right away, like the colour
+    (`EditNoteStateService.changeImportance`, also on a locked note).
 
 - **Folders**: "New folder" is the `+` button next to "Folders" in the
   sidebar (wide), the first chip before the folder chips (narrow), or the

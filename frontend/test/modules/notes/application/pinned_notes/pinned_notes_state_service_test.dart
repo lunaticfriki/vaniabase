@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_write_service.dart';
@@ -58,6 +59,24 @@ void main() {
       await service.togglePinned(pinned);
 
       verify(() => writeService.update(id: 'p', pinned: false)).called(1);
+    });
+
+    test('changeImportance writes the new importance', () async {
+      registerFallbackValue(NoteImportance.low);
+      when(
+        () => writeService.update(
+          id: any(named: 'id'),
+          importance: any(named: 'importance'),
+        ),
+      ).thenAnswer((_) async {});
+      final service = PinnedNotesStateService(readService, writeService);
+      addTearDown(service.close);
+
+      await service.changeImportance(pinned, NoteImportance.mid);
+
+      verify(
+        () => writeService.update(id: 'p', importance: NoteImportance.mid),
+      ).called(1);
     });
   });
 }

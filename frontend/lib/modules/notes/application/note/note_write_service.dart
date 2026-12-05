@@ -1,4 +1,5 @@
 import 'package:core/modules/notes/domain/value_objects/note_color.dart';
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 
 abstract class NoteWriteService {
   Future<String> create({
@@ -7,6 +8,7 @@ abstract class NoteWriteService {
     required String body,
     bool pinned = false,
     NoteColor color = NoteColor.none,
+    NoteImportance importance = NoteImportance.low,
   });
 
   Future<void> update({
@@ -17,6 +19,7 @@ abstract class NoteWriteService {
     bool? pinned,
     bool? locked,
     NoteColor? color,
+    NoteImportance? importance,
   });
 
   Future<void> reorder({required Map<String, double> positions});

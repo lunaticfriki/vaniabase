@@ -1,5 +1,6 @@
 import 'package:core/modules/notes/domain/entities/note.dart';
 import 'package:core/modules/notes/domain/value_objects/note_color.dart';
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:core/shared/value_objects/timestamp.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/infrastructure/acl/firestore_date_util.dart';
@@ -16,12 +17,22 @@ class NoteMapper {
       pinned: data['pinned'] as bool? ?? false,
       locked: data['locked'] as bool? ?? false,
       color: _colorOf(data['color']),
+      importance: _importanceOf(data['importance']),
       position:
           (data['position'] as num?)?.toDouble() ??
           Note.topPositionFor(Timestamp.at(createdAt)),
       createdAt: createdAt,
       updatedAt: firestoreDateUtil(data['updated_at']),
     );
+  }
+
+  static NoteImportance _importanceOf(Object? value) {
+    if (value is! String) return NoteImportance.low;
+    try {
+      return NoteImportance.parse(value);
+    } on InvalidNoteImportanceError {
+      return NoteImportance.low;
+    }
   }
 
   static NoteColor _colorOf(Object? value) {

@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:core/modules/notes/domain/value_objects/note_color.dart';
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/application/note/edit_note_state_service.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
@@ -23,7 +24,10 @@ void main() {
     title: 'Paella',
   );
 
-  setUpAll(() => registerFallbackValue(NoteColor.none));
+  setUpAll(() {
+    registerFallbackValue(NoteColor.none);
+    registerFallbackValue(NoteImportance.low);
+  });
 
   setUp(() {
     readService = MockNoteReadService();
@@ -38,6 +42,7 @@ void main() {
         pinned: any(named: 'pinned'),
         locked: any(named: 'locked'),
         color: any(named: 'color'),
+        importance: any(named: 'importance'),
       ),
     ).thenAnswer((_) async {});
     when(() => writeService.delete(id: 'n1')).thenAnswer((_) async {});
@@ -243,6 +248,26 @@ void main() {
       ],
       verify: (_) => verify(
         () => writeService.update(id: 'n1', color: NoteColor.yellow),
+      ).called(1),
+    );
+
+    blocTest<EditNoteStateService, EditNoteState>(
+      'changes the importance right away, without touching the text',
+      build: build,
+      act: (service) async {
+        await _settleLoad();
+        await service.changeImportance(NoteImportance.high);
+      },
+      skip: 2,
+      expect: () => [
+        isA<EditNoteReady>().having(
+          (s) => s.note.importance,
+          'importance',
+          NoteImportance.high,
+        ),
+      ],
+      verify: (_) => verify(
+        () => writeService.update(id: 'n1', importance: NoteImportance.high),
       ).called(1),
     );
 

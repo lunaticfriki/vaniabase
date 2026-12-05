@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
@@ -44,6 +45,11 @@ class LatestNotesStateService extends Cubit<LatestNotesState> {
 
   Future<void> togglePinned(NoteReadModel note) =>
       _writeService.update(id: note.id, pinned: !note.pinned);
+
+  Future<void> changeImportance(
+    NoteReadModel note,
+    NoteImportance importance,
+  ) => _writeService.update(id: note.id, importance: importance);
   late final StreamSubscription<List<NoteReadModel>> _subscription;
 
   @override

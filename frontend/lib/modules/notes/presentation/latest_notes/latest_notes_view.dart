@@ -1,3 +1,4 @@
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter/material.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/presentation/note_card_grid_view.dart';
@@ -10,6 +11,7 @@ class LatestNotesView extends StatelessWidget {
     required this.onNoteTap,
     required this.onSeeAll,
     this.onTogglePin,
+    this.onImportanceChanged,
     this.loading = false,
     this.errorMessage,
     super.key,
@@ -22,7 +24,8 @@ class LatestNotesView extends StatelessWidget {
   }) : notes = const [],
        loading = true,
        errorMessage = null,
-       onTogglePin = null;
+       onTogglePin = null,
+       onImportanceChanged = null;
 
   const LatestNotesView.error(
     String message, {
@@ -32,7 +35,8 @@ class LatestNotesView extends StatelessWidget {
   }) : notes = const [],
        loading = false,
        errorMessage = message,
-       onTogglePin = null;
+       onTogglePin = null,
+       onImportanceChanged = null;
 
   final List<NoteReadModel> notes;
   final bool loading;
@@ -41,6 +45,9 @@ class LatestNotesView extends StatelessWidget {
   final VoidCallback onSeeAll;
 
   final void Function(NoteReadModel note)? onTogglePin;
+
+  final void Function(NoteReadModel note, NoteImportance importance)?
+  onImportanceChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +109,7 @@ class LatestNotesView extends StatelessWidget {
         notes: notes,
         onNoteTap: onNoteTap,
         onTogglePin: onTogglePin,
+        onImportanceChanged: onImportanceChanged,
       ),
     ];
   }

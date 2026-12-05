@@ -1,9 +1,11 @@
 import 'package:core/modules/notes/domain/value_objects/note_color.dart';
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_model.dart';
 import 'package:frontend/modules/notes/presentation/note_color/note_color_background_util.dart';
 import 'package:frontend/modules/notes/presentation/note_color/note_color_picker_view.dart';
+import 'package:frontend/modules/notes/presentation/note_importance/note_importance_picker_view.dart';
 import 'package:frontend/shared/rich_text_editor/rich_text_editor.dart';
 import 'package:frontend/shared/rich_text_editor/rich_text_toolbar_view.dart';
 import 'package:pixelarticons/pixel.dart';
@@ -15,6 +17,7 @@ typedef NoteFormSubmit =
       required String body,
       required bool pinned,
       required NoteColor color,
+      required NoteImportance importance,
     });
 
 class NoteFormInitialValues {
@@ -25,6 +28,7 @@ class NoteFormInitialValues {
     this.pinned = false,
     this.locked = false,
     this.color = NoteColor.none,
+    this.importance = NoteImportance.low,
   });
 
   final String folderId;
@@ -35,6 +39,8 @@ class NoteFormInitialValues {
   final bool locked;
 
   final NoteColor color;
+
+  final NoteImportance importance;
 }
 
 class NoteFormView extends StatefulWidget {
@@ -53,6 +59,7 @@ class NoteFormView extends StatefulWidget {
     this.onTogglePin,
     this.onToggleLock,
     this.onColorChanged,
+    this.onImportanceChanged,
     super.key,
   });
 
@@ -77,6 +84,8 @@ class NoteFormView extends StatefulWidget {
 
   final ValueChanged<NoteColor>? onColorChanged;
 
+  final ValueChanged<NoteImportance>? onImportanceChanged;
+
   @override
   State<NoteFormView> createState() => _NoteFormViewState();
 }
@@ -90,6 +99,7 @@ class _NoteFormViewState extends State<NoteFormView> {
   late String _folderId;
   late bool _pinned;
   late NoteColor _color;
+  late NoteImportance _importance;
 
   bool _folderMissing = false;
 
@@ -104,6 +114,7 @@ class _NoteFormViewState extends State<NoteFormView> {
     _folderId = widget.initial.folderId;
     _pinned = widget.initial.pinned;
     _color = widget.initial.color;
+    _importance = widget.initial.importance;
   }
 
   @override
@@ -116,6 +127,7 @@ class _NoteFormViewState extends State<NoteFormView> {
     if (saved.folderId != old.folderId) _folderId = saved.folderId;
     if (saved.pinned != old.pinned) _pinned = saved.pinned;
     if (saved.color != old.color) _color = saved.color;
+    if (saved.importance != old.importance) _importance = saved.importance;
   }
 
   static void _follow(TextEditingController controller, String saved) {
@@ -151,7 +163,9 @@ class _NoteFormViewState extends State<NoteFormView> {
       _bodyDirty ||
       _folderId != widget.initial.folderId ||
       (widget.onTogglePin == null && _pinned != widget.initial.pinned) ||
-      (widget.onColorChanged == null && _color != widget.initial.color);
+      (widget.onColorChanged == null && _color != widget.initial.color) ||
+      (widget.onImportanceChanged == null &&
+          _importance != widget.initial.importance);
 
   bool get _canSubmit => !widget.isSubmitting && !_locked;
 
@@ -174,6 +188,7 @@ class _NoteFormViewState extends State<NoteFormView> {
       body: _body.content,
       pinned: _pinned,
       color: _color,
+      importance: _importance,
     );
   }
 
@@ -181,6 +196,12 @@ class _NoteFormViewState extends State<NoteFormView> {
     final onColorChanged = widget.onColorChanged;
     if (onColorChanged != null) return onColorChanged(color);
     setState(() => _color = color);
+  }
+
+  void _selectImportance(NoteImportance importance) {
+    final onImportanceChanged = widget.onImportanceChanged;
+    if (onImportanceChanged != null) return onImportanceChanged(importance);
+    setState(() => _importance = importance);
   }
 
   void _togglePin() {
@@ -198,6 +219,7 @@ class _NoteFormViewState extends State<NoteFormView> {
       body: _body.content,
       pinned: _pinned,
       color: _color,
+      importance: _importance,
     );
   }
 
@@ -409,6 +431,12 @@ class _NoteFormViewState extends State<NoteFormView> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
+        NoteImportancePickerView(
+          key: const ValueKey('note-form-importance'),
+          selected: _importance,
+          enabled: !busy,
+          onSelected: _selectImportance,
+        ),
         NoteColorPickerView(
           key: const ValueKey('note-form-color'),
           selected: _color,

@@ -1,3 +1,4 @@
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter/material.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_model.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
@@ -18,6 +19,7 @@ class NotesBrowserView extends StatelessWidget {
     required this.onFolderSelected,
     required this.onNoteTap,
     required this.onTogglePin,
+    required this.onImportanceChanged,
     required this.onReorder,
     required this.onNewNote,
     required this.onNewFolder,
@@ -33,6 +35,8 @@ class NotesBrowserView extends StatelessWidget {
   final ValueChanged<String> onFolderSelected;
   final void Function(NoteReadModel note) onNoteTap;
   final void Function(NoteReadModel note) onTogglePin;
+  final void Function(NoteReadModel note, NoteImportance importance)
+  onImportanceChanged;
 
   final void Function(int oldIndex, int newIndex) onReorder;
 
@@ -66,6 +70,7 @@ class NotesBrowserView extends StatelessWidget {
       loading: notesLoading,
       onNoteTap: onNoteTap,
       onTogglePin: onTogglePin,
+      onImportanceChanged: onImportanceChanged,
       onReorder: onReorder,
       onRenameFolder: selectedFolder == null
           ? null
@@ -162,6 +167,7 @@ class _NotesPane extends StatelessWidget {
     required this.loading,
     required this.onNoteTap,
     required this.onTogglePin,
+    required this.onImportanceChanged,
     required this.onReorder,
     required this.onRenameFolder,
     required this.onDeleteFolder,
@@ -172,6 +178,8 @@ class _NotesPane extends StatelessWidget {
   final bool loading;
   final void Function(NoteReadModel note) onNoteTap;
   final void Function(NoteReadModel note) onTogglePin;
+  final void Function(NoteReadModel note, NoteImportance importance)
+  onImportanceChanged;
   final void Function(int oldIndex, int newIndex) onReorder;
   final VoidCallback? onRenameFolder;
   final VoidCallback? onDeleteFolder;
@@ -213,6 +221,8 @@ class _NotesPane extends StatelessWidget {
                   index: index,
                   onTap: () => onNoteTap(notes[index]),
                   onTogglePin: () => onTogglePin(notes[index]),
+                  onImportanceChanged: (importance) =>
+                      onImportanceChanged(notes[index], importance),
                   onReorder: onReorder,
                 ),
               ),
@@ -274,6 +284,7 @@ class _DraggableNoteCard extends StatelessWidget {
     required this.index,
     required this.onTap,
     required this.onTogglePin,
+    required this.onImportanceChanged,
     required this.onReorder,
     super.key,
   });
@@ -282,6 +293,7 @@ class _DraggableNoteCard extends StatelessWidget {
   final int index;
   final VoidCallback onTap;
   final VoidCallback onTogglePin;
+  final ValueChanged<NoteImportance> onImportanceChanged;
   final void Function(int oldIndex, int newIndex) onReorder;
 
   @override
@@ -295,6 +307,7 @@ class _DraggableNoteCard extends StatelessWidget {
               note: note,
               onTap: onTap,
               onTogglePin: onTogglePin,
+              onImportanceChanged: onImportanceChanged,
               leading: leading,
               highlighted: highlighted,
             );

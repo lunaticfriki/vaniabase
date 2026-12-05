@@ -137,8 +137,7 @@ void main() {
       );
     });
 
-    test(
-        'musicAlbum allows cd, vinyl, cassette, miniDisc and digital download',
+    test('musicAlbum allows cd, vinyl, cassette, miniDisc and digital download',
         () {
       expect(
         ItemFormatPolicy.allows(Category.musicAlbum, _formats([Format.cd])),

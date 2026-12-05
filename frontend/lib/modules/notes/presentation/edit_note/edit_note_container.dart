@@ -82,6 +82,7 @@ class _EditNoteContainerState extends State<EditNoteContainer> {
                   pinned: note.pinned,
                   locked: note.locked,
                   color: note.color,
+                  importance: note.importance,
                 ),
                 isSubmitting: isSubmitting,
                 errorMessage: submitError,
@@ -92,6 +93,7 @@ class _EditNoteContainerState extends State<EditNoteContainer> {
                       required body,
                       required pinned,
                       required color,
+                      required importance,
                     }) => _stateService.save(
                       folderId: folderId,
                       title: title,
@@ -99,6 +101,7 @@ class _EditNoteContainerState extends State<EditNoteContainer> {
                     ),
                 onTogglePin: _stateService.togglePinned,
                 onColorChanged: _stateService.recolor,
+                onImportanceChanged: _stateService.changeImportance,
                 onToggleLock:
                     ({
                       required folderId,
@@ -106,6 +109,7 @@ class _EditNoteContainerState extends State<EditNoteContainer> {
                       required body,
                       required pinned,
                       required color,
+                      required importance,
                     }) => note.locked
                     ? _stateService.unlock()
                     : _stateService.lock(

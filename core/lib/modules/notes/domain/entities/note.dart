@@ -4,6 +4,7 @@ import 'package:core/modules/notes/domain/value_objects/note_body.dart';
 import 'package:core/modules/notes/domain/value_objects/note_color.dart';
 import 'package:core/modules/notes/domain/value_objects/note_folder_id.dart';
 import 'package:core/modules/notes/domain/value_objects/note_id.dart';
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:core/modules/notes/domain/value_objects/note_title.dart';
 import 'package:core/shared/value_objects/timestamp.dart';
 
@@ -18,6 +19,7 @@ class Note {
     this._pinned,
     this._locked,
     this._color,
+    this._importance,
     this._position,
     this._updatedAt,
   );
@@ -28,6 +30,7 @@ class Note {
     required NoteTitle title,
     NoteBody? body,
     NoteColor color = NoteColor.none,
+    NoteImportance importance = NoteImportance.low,
   }) {
     final now = Timestamp.now();
     return Note._(
@@ -40,6 +43,7 @@ class Note {
       false,
       false,
       color,
+      importance,
       topPositionFor(now),
       now,
     );
@@ -55,6 +59,7 @@ class Note {
     required bool locked,
     required double position,
     NoteColor color = NoteColor.none,
+    NoteImportance importance = NoteImportance.low,
     required Timestamp createdAt,
     required Timestamp updatedAt,
   }) {
@@ -68,6 +73,7 @@ class Note {
       pinned,
       locked,
       color,
+      importance,
       position,
       updatedAt,
     );
@@ -85,6 +91,7 @@ class Note {
       false,
       false,
       NoteColor.none,
+      NoteImportance.low,
       0,
       now,
     );
@@ -100,6 +107,7 @@ class Note {
   bool _pinned;
   bool _locked;
   NoteColor _color;
+  NoteImportance _importance;
   double _position;
   Timestamp _updatedAt;
 
@@ -111,6 +119,8 @@ class Note {
   bool get locked => _locked;
 
   NoteColor get color => _color;
+
+  NoteImportance get importance => _importance;
 
   double get position => _position;
   Timestamp get updatedAt => _updatedAt;
@@ -158,6 +168,12 @@ class Note {
   void recolor(NoteColor color) {
     if (color == _color) return;
     _color = color;
+    _updatedAt = Timestamp.now();
+  }
+
+  void changeImportance(NoteImportance importance) {
+    if (importance == _importance) return;
+    _importance = importance;
     _updatedAt = Timestamp.now();
   }
 

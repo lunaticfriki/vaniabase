@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:core/modules/notes/domain/value_objects/note_color.dart';
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/infrastructure/acl/note_folder_mapper.dart';
@@ -19,6 +20,7 @@ void main() {
         'pinned': true,
         'locked': true,
         'color': 'magenta',
+        'importance': 'high',
         'position': 3,
         'created_at': Timestamp.fromDate(created),
         'updated_at': Timestamp.fromDate(updated),
@@ -32,6 +34,7 @@ void main() {
       expect(note.pinned, isTrue);
       expect(note.locked, isTrue);
       expect(note.color, NoteColor.magenta);
+      expect(note.importance, NoteImportance.high);
       expect(note.position, 3.0);
       expect(note.createdAt, created);
       expect(note.updatedAt, updated);
@@ -46,6 +49,7 @@ void main() {
       expect(note.pinned, isFalse);
       expect(note.locked, isFalse);
       expect(note.color, NoteColor.none);
+      expect(note.importance, NoteImportance.low);
       expect(note.updatedAt, DateTime.fromMillisecondsSinceEpoch(0));
     });
 
@@ -56,6 +60,15 @@ void main() {
       });
 
       expect(note.color, NoteColor.none);
+    });
+
+    test('an unknown importance falls back to low', () {
+      final note = NoteMapper.toReadModel('n1', {
+        'owner_id': 'u1',
+        'importance': 'urgent',
+      });
+
+      expect(note.importance, NoteImportance.low);
     });
 
     test('a note without a position sits newest-first among its peers', () {

@@ -1,4 +1,5 @@
 import 'package:core/modules/notes/domain/value_objects/note_color.dart';
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 import 'package:frontend/modules/notes/application/note/validate_note_input_util.dart';
@@ -38,6 +39,7 @@ class AddNoteStateService extends Cubit<AddNoteState> {
     required String body,
     bool pinned = false,
     NoteColor color = NoteColor.none,
+    NoteImportance importance = NoteImportance.low,
   }) async {
     emit(const AddNoteInProgress());
     try {
@@ -48,6 +50,7 @@ class AddNoteStateService extends Cubit<AddNoteState> {
         body: input.body,
         pinned: pinned,
         color: color,
+        importance: importance,
       );
       emit(AddNoteSuccess(id));
     } catch (error) {

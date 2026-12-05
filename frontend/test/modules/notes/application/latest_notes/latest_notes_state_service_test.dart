@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/application/latest_notes/latest_notes_state_service.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
@@ -89,6 +90,30 @@ void main() {
       );
 
       verify(() => writeService.update(id: 'a', pinned: false)).called(1);
+    });
+
+    test('changeImportance writes the new importance', () async {
+      when(
+        () => readService.watchAll(limit: latestNotesCount),
+      ).thenAnswer((_) => const Stream.empty());
+      registerFallbackValue(NoteImportance.low);
+      when(
+        () => writeService.update(
+          id: any(named: 'id'),
+          importance: any(named: 'importance'),
+        ),
+      ).thenAnswer((_) async {});
+      final service = LatestNotesStateService(readService, writeService);
+      addTearDown(service.close);
+
+      await service.changeImportance(
+        NoteReadModelMother.random(id: 'a'),
+        NoteImportance.high,
+      );
+
+      verify(
+        () => writeService.update(id: 'a', importance: NoteImportance.high),
+      ).called(1);
     });
   });
 }

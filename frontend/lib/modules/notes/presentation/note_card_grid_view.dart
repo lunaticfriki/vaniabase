@@ -1,3 +1,4 @@
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter/material.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/presentation/note_card_view.dart';
@@ -7,16 +8,20 @@ class NoteCardGridView extends StatelessWidget {
     required this.notes,
     required this.onNoteTap,
     this.onTogglePin,
+    this.onImportanceChanged,
     super.key,
   });
 
   final List<NoteReadModel> notes;
   final void Function(NoteReadModel note) onNoteTap;
   final void Function(NoteReadModel note)? onTogglePin;
+  final void Function(NoteReadModel note, NoteImportance importance)?
+  onImportanceChanged;
 
   @override
   Widget build(BuildContext context) {
     final onTogglePin = this.onTogglePin;
+    final onImportanceChanged = this.onImportanceChanged;
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -30,6 +35,9 @@ class NoteCardGridView extends StatelessWidget {
           note: note,
           onTap: () => onNoteTap(note),
           onTogglePin: onTogglePin == null ? null : () => onTogglePin(note),
+          onImportanceChanged: onImportanceChanged == null
+              ? null
+              : (importance) => onImportanceChanged(note, importance),
         );
       },
     );

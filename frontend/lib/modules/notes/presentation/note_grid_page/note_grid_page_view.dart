@@ -1,3 +1,4 @@
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter/material.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/presentation/note_card_view.dart';
@@ -9,6 +10,7 @@ class NoteGridPageView extends StatelessWidget {
     required this.notes,
     required this.onNoteTap,
     required this.onTogglePin,
+    required this.onImportanceChanged,
     super.key,
   });
 
@@ -17,6 +19,8 @@ class NoteGridPageView extends StatelessWidget {
   final List<NoteReadModel> notes;
   final void Function(NoteReadModel note) onNoteTap;
   final void Function(NoteReadModel note) onTogglePin;
+  final void Function(NoteReadModel note, NoteImportance importance)
+  onImportanceChanged;
 
   static const _padding = EdgeInsets.all(16);
 
@@ -52,6 +56,8 @@ class NoteGridPageView extends StatelessWidget {
                     note: note,
                     onTap: () => onNoteTap(note),
                     onTogglePin: () => onTogglePin(note),
+                    onImportanceChanged: (importance) =>
+                        onImportanceChanged(note, importance),
                   );
                 },
               ),

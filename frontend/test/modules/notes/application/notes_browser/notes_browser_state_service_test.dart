@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_model.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_service.dart';
@@ -416,5 +417,33 @@ void main() {
         verify(() => noteWriteService.update(id: 'b', pinned: false)).called(1);
       },
     );
+
+    test('changeImportance writes the new importance', () async {
+      when(
+        () => folderReadService.watchFolders(),
+      ).thenAnswer((_) => const Stream.empty());
+      registerFallbackValue(NoteImportance.low);
+      when(
+        () => noteWriteService.update(
+          id: any(named: 'id'),
+          importance: any(named: 'importance'),
+        ),
+      ).thenAnswer((_) async {});
+      final service = NotesBrowserStateService(
+        folderReadService,
+        noteReadService,
+        noteWriteService,
+      );
+      addTearDown(service.close);
+
+      await service.changeImportance(
+        NoteReadModelMother.random(id: 'a'),
+        NoteImportance.mid,
+      );
+
+      verify(
+        () => noteWriteService.update(id: 'a', importance: NoteImportance.mid),
+      ).called(1);
+    });
   });
 }
