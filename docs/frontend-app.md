@@ -207,6 +207,13 @@ empty message, so both pages share it.
   folder chips follow, sorted by name (case-insensitive). The selected
   chip is shown by its background alone (`showCheckmark: false`), like
   the sidebar's highlighted row.
+- Picking a folder keeps the folder list where it was scrolled: on wide
+  screens the sidebar never remounts, and on narrow screens the `/notes`
+  page is keyed without its query (`_fastPage(..., keepAcrossQuery: true)`
+  in `app_router.dart`), so `?folder=` changes update the same page
+  instead of building a new one that would reset the chips' scroll. Every
+  other route keeps the default key, which includes the full URI so query
+  changes (for example the catalog filters) still rebuild the page.
 
 `NotesBrowserContainer` (`/notes`) doesn't create its own state; it reads
 the layout's service. The sidebar is its own `Material` and draws its

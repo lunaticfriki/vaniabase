@@ -31,9 +31,15 @@ import 'package:go_router/go_router.dart';
 
 const _publicRoutes = {'/login', '/signup'};
 
-CustomTransitionPage<void> _fastPage(GoRouterState state, Widget child) {
+CustomTransitionPage<void> _fastPage(
+  GoRouterState state,
+  Widget child, {
+  bool keepAcrossQuery = false,
+}) {
   return CustomTransitionPage<void>(
-    key: ValueKey('${state.pageKey.value}|${state.uri}'),
+    key: keepAcrossQuery
+        ? state.pageKey
+        : ValueKey('${state.pageKey.value}|${state.uri}'),
     child: child,
     transitionDuration: const Duration(milliseconds: 120),
     reverseTransitionDuration: const Duration(milliseconds: 120),
@@ -88,8 +94,11 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
             routes: [
               GoRoute(
                 path: '/notes',
-                pageBuilder: (context, state) =>
-                    _fastPage(state, const NotesBrowserContainer()),
+                pageBuilder: (context, state) => _fastPage(
+                  state,
+                  const NotesBrowserContainer(),
+                  keepAcrossQuery: true,
+                ),
               ),
               GoRoute(
                 path: '/notes/all',
