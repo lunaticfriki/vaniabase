@@ -41,12 +41,7 @@ Future<void> _showResponsiveMenu(
         ),
         const PopupMenuDivider(),
       ],
-      for (final (index, module) in modules.indexed) ...[
-        if (index > 0) const PopupMenuDivider(),
-        _moduleMenuItem(module.home),
-        for (final item in module.items)
-          _navMenuItem(item, indent: navSubItemIndent),
-      ],
+      _CollapsibleModulesEntry(modules: modules),
       const PopupMenuDivider(),
       for (final mode in ThemeMode.values)
         PopupMenuItem<VoidCallback>(
@@ -100,27 +95,117 @@ Future<void> _showResponsiveMenu(
   onTap?.call();
 }
 
-PopupMenuItem<VoidCallback> _navMenuItem(_NavItem item, {double indent = 0}) {
+PopupMenuItem<VoidCallback> _navMenuItem(_NavItem item) {
   return PopupMenuItem<VoidCallback>(
     value: item.onTap,
-    child: Padding(
-      padding: EdgeInsets.only(left: indent),
-      child: Row(
-        children: [
-          Icon(item.icon, size: 20),
-          const SizedBox(width: 12),
-          Flexible(child: Text(item.label, overflow: TextOverflow.ellipsis)),
-        ],
-      ),
+    child: Row(
+      children: [
+        Icon(item.icon, size: 20),
+        const SizedBox(width: 12),
+        Flexible(child: Text(item.label, overflow: TextOverflow.ellipsis)),
+      ],
     ),
   );
 }
 
-PopupMenuItem<VoidCallback> _moduleMenuItem(_NavItem item) {
-  return PopupMenuItem<VoidCallback>(
-    value: item.onTap,
-    child: _ModuleLabel(item),
+class _CollapsibleModulesEntry extends PopupMenuEntry<VoidCallback> {
+  const _CollapsibleModulesEntry({required this.modules});
+
+  final List<_NavModule> modules;
+
+  @override
+  double get height => kMinInteractiveDimension * modules.length;
+
+  @override
+  bool represents(VoidCallback? value) => false;
+
+  @override
+  State<_CollapsibleModulesEntry> createState() =>
+      _CollapsibleModulesEntryState();
+}
+
+class _CollapsibleModulesEntryState extends State<_CollapsibleModulesEntry> {
+  static const _rowPadding = EdgeInsets.symmetric(horizontal: 12);
+  static const _rowConstraints = BoxConstraints(
+    minHeight: kMinInteractiveDimension,
   );
+
+  int? _expanded;
+
+  void _toggle(int index) =>
+      setState(() => _expanded = _expanded == index ? null : index);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, module) in widget.modules.indexed) ...[
+          if (index > 0) const Divider(height: 16),
+          InkWell(
+            key: ValueKey('nav-module-${module.home.label}'),
+            onTap: () => _toggle(index),
+            child: Container(
+              constraints: _rowConstraints,
+              padding: _rowPadding,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                children: [
+                  Expanded(child: _ModuleLabel(module.home)),
+                  Icon(
+                    _expanded == index ? Pixel.chevronup : Pixel.chevrondown,
+                    size: 18,
+                    color: theme.colorScheme.primary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 150),
+            alignment: Alignment.topCenter,
+            child: _expanded == index
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final item in module.items) _itemRow(theme, item),
+                    ],
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _itemRow(ThemeData theme, _NavItem item) {
+    return InkWell(
+      onTap: () => Navigator.of(context).pop<VoidCallback>(item.onTap),
+      child: Container(
+        constraints: _rowConstraints,
+        padding: _rowPadding,
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.only(left: navSubItemIndent),
+          child: Row(
+            children: [
+              Icon(item.icon, size: 20),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(
+                  item.label,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ModuleLabel extends StatelessWidget {

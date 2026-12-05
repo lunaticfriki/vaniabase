@@ -206,13 +206,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Database'), findsOneWidget);
-    expect(find.text('Complete collection'), findsOneWidget);
-    expect(find.text('Add item'), findsOneWidget);
     expect(find.text('Notes'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Notes')).dy,
-      greaterThan(tester.getTopLeft(find.text('Import')).dy),
-    );
+    expect(find.text('Complete collection'), findsNothing);
+    expect(find.text('All notes'), findsNothing);
     expect(find.text('Dark'), findsOneWidget);
     expect(find.text('Log out'), findsNothing);
   });
@@ -229,7 +225,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('Database opens the complete collection', (tester) async {
+    testWidgets('Database is a button that shows its links, not a link', (
+      tester,
+    ) async {
       var navigatedToItems = false;
       await openMenu(
         tester,
@@ -239,7 +237,43 @@ void main() {
       await tester.tap(find.text('Database'));
       await tester.pumpAndSettle();
 
+      expect(navigatedToItems, isFalse);
+      expect(find.text('Complete collection'), findsOneWidget);
+      expect(find.text('Add item'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Notes')).dy,
+        greaterThan(tester.getTopLeft(find.text('Import')).dy),
+      );
+
+      await tester.tap(find.text('Complete collection'));
+      await tester.pumpAndSettle();
+
       expect(navigatedToItems, isTrue);
+    });
+
+    testWidgets('tapping an open section again hides its links', (
+      tester,
+    ) async {
+      await openMenu(tester, buildApp());
+
+      await tester.tap(find.text('Database'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Database'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Complete collection'), findsNothing);
+    });
+
+    testWidgets('opening Notes closes Database', (tester) async {
+      await openMenu(tester, buildApp());
+
+      await tester.tap(find.text('Database'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Notes'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Complete collection'), findsNothing);
+      expect(find.text('All notes'), findsOneWidget);
     });
 
     testWidgets('Pinned, inside Notes, opens the pinned notes', (tester) async {
@@ -249,13 +283,17 @@ void main() {
         buildApp(onNavigatePinnedNotes: () => navigatedToPinned = true),
       );
 
+      await tester.tap(find.text('Notes'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Pinned'));
       await tester.pumpAndSettle();
 
       expect(navigatedToPinned, isTrue);
     });
 
-    testWidgets('Notes opens the notes', (tester) async {
+    testWidgets('Notes is a button; All notes, inside it, opens the notes', (
+      tester,
+    ) async {
       var navigatedToNotes = false;
       await openMenu(
         tester,
@@ -263,6 +301,10 @@ void main() {
       );
 
       await tester.tap(find.text('Notes'));
+      await tester.pumpAndSettle();
+      expect(navigatedToNotes, isFalse);
+
+      await tester.tap(find.text('All notes'));
       await tester.pumpAndSettle();
 
       expect(navigatedToNotes, isTrue);
@@ -275,19 +317,23 @@ void main() {
 
       final databaseX = tester.getTopLeft(find.text('Database')).dx;
       expect(tester.getTopLeft(find.text('Notes')).dx, databaseX);
-      for (final link in [
-        'Complete collection',
-        'Tags',
-        'Import',
-        'All notes',
-        'Pinned',
-      ]) {
-        expect(
-          tester.getTopLeft(find.text(link)).dx,
-          databaseX + navSubItemIndent,
-          reason: '$link sits inside its module',
-        );
+      void expectIndented(List<String> links) {
+        for (final link in links) {
+          expect(
+            tester.getTopLeft(find.text(link)).dx,
+            databaseX + navSubItemIndent,
+            reason: '$link sits inside its module',
+          );
+        }
       }
+
+      await tester.tap(find.text('Database'));
+      await tester.pumpAndSettle();
+      expectIndented(['Complete collection', 'Tags', 'Import']);
+
+      await tester.tap(find.text('Notes'));
+      await tester.pumpAndSettle();
+      expectIndented(['All notes', 'Pinned']);
     });
   });
 

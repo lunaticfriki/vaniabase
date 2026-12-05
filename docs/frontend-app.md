@@ -65,8 +65,8 @@ inside the nav menu itself rather than as separate pinned header buttons —
 on screens narrower than `navWideBreakpoint` (640px) that means they're
 part of the same hamburger dropdown as every other page link
 (`_showResponsiveMenu` in `app_header_view.dart`, which opens as a
-full-width dropdown listing every page by icon and label, followed by the
-theme options and, if signed in, log out); on wide screens they render as
+full-width dropdown with one collapsible section per module, followed by
+the theme options and, if signed in, log out); on wide screens they render as
 the trailing icons in the same horizontally-scrollable icon row as the
 rest of the nav (wrapped in a `SingleChildScrollView` so the row degrades
 to a horizontal scroll instead of overflowing as pages are added, rather
@@ -79,20 +79,27 @@ added (`app_header_view.dart`):
 - **Database** groups every catalog page: complete collection, completed,
   categories, formats, tags, topics, authors, languages, publishers, add
   item and import. On wide screens it's a single dropdown button
-  (`_DatabaseMenuButton`). In the narrow hamburger menu "Database" is a
-  module row of its own: tapping it opens its home, the complete
-  collection (`/items`), just as tapping "Notes" opens all notes (`/notes/all`). Its
-  pages are listed under it, indented by `navSubItemIndent` (32px, an
-  icon plus its gap) so their icons line up under the "Database" label.
+  (`_ModuleMenuButton`). In the narrow hamburger menu "Database" is a
+  section header, not a link: tapping it shows or hides its pages, so the
+  menu opens short (just "Database" and "Notes") instead of listing every
+  page at once. Its pages appear under it, indented by `navSubItemIndent`
+  (32px, an icon plus its gap) so their icons line up under the
+  "Database" label; the complete collection (`/items`) is reached from
+  its "Complete collection" link.
 - **Notes** is built the same way, right after it: "All notes"
   (`/notes/all`, also the module's home), "Folders" (`/notes`, the folder
   browser, `onNavigateNoteFolders`) and "Pinned" (`/notes/pinned`), more
   to come. Every module is a
   `_NavModule` (a `home` entry plus its `items`). On wide screens each is a
   `_ModuleMenuButton` dropdown labelled with icon and name ("Database",
-  "Notes"). In the narrow menu each is a module row (`_moduleMenuItem`:
-  accent-coloured icon, bold label; tapping it opens `home`), with its
-  items indented beneath and a divider between modules.
+  "Notes"). In the narrow menu all modules live in one stateful menu
+  entry (`_CollapsibleModulesEntry`), with a divider between them. Each
+  module is a header row (accent-coloured icon, bold label, chevron down
+  or up) that expands its items beneath it (`AnimatedSize`, 150ms). Only
+  one section is open at a time: opening "Notes" closes "Database", and
+  tapping an open header closes it. Every section starts closed each time
+  the menu opens. Tapping an item closes the menu and navigates; `home`
+  is not used here, since each module's home is also one of its items.
 - Theme, accent colour and log out come last, as before. Search stays
   pinned in the header.
 
