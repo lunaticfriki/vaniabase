@@ -107,5 +107,25 @@ void main() {
       expect(find.byType(IconButton), findsNothing);
       expect(find.byKey(const ValueKey('pin-p')), findsNothing);
     });
+
+    for (final (width, shown) in [(1200.0, latestNotesWideCount), (400.0, 6)]) {
+      testWidgets('at ${width.toInt()}px wide it shows $shown of 6 notes', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 3000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await pump(
+          tester,
+          LatestNotesView(
+            notes: NoteReadModelMother.list(6),
+            onNoteTap: (_) {},
+            onSeeAll: () {},
+          ),
+        );
+
+        expect(find.byType(NoteCardView), findsNWidgets(shown));
+      });
+    }
   });
 }

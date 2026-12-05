@@ -20,7 +20,7 @@ screen on-screen.
 |---|---|---|
 | `/login` | Sign in with email + password | no |
 | `/signup` | Register (email, username, password) | no |
-| `/` | Home: a compact preview of recently added items, plus the latest notes | yes |
+| `/` | Home: a compact preview of recently added items, then the tasks to do, then the latest notes | yes |
 | `/items` | The full catalog, paginated, sortable | yes |
 | `/completed` | Items marked completed (reuses `/items`'s list view) | yes |
 | `/items/new` | Add an item | yes |
@@ -44,22 +44,35 @@ screen on-screen.
 | `/notes/:id` | A note, open for editing: write, move, pin, lock or delete it | yes |
 | `/notes/:id/edit` | Redirects to `/notes/:id` (kept for older links) | yes |
 | `/notes/folders/:folderId/delete` | Delete a folder, choosing which of its notes to move elsewhere first | yes |
+| `/tasks` | Tasks still to do (most important, then newest), with a link to the completed ones | yes |
+| `/tasks/completed` | Completed tasks (most recently updated first): mark one as not done, or delete it forever | yes |
+| `/tasks/new` | Add a task (name and importance) | yes |
+| `/tasks/:id` | A task: rename it, change its importance, tick it off or delete it | yes |
 
 All of the above except `/login` and `/signup` share a persistent shell
 (`AppShellView`): a header with links to each page, a search button
 that's always pinned directly in the header (never inside the collapsible
 menu, on any screen width, so it's one tap away regardless of layout),
-and a floating **Add item** button (plus icon) bottom-right on every shell page except
-the add/import/detail/edit ones (where it would either be redundant or
-overlap the page's own controls — see `_addItemFabHiddenRoutes` in
-`app_shell_view.dart`), and on every notes route (`_isNotesRoute`): the
-notes browser shows its own floating **New note** button in that same
-spot instead, and the other notes pages have none. Home (`/`) has a
-second floating **New note** button (note-plus icon) in a horizontal row
-to the left of Add item, opening
-`/notes/new` (the folder defaults to the first one; with no folders it
-says to create one first). Each button has its own `heroTag` so two can
-share a page; a footer with a GitHub link and the current year.
+and a single floating **Add** button (plus icon, `AddMenuFabView` in
+`shared/layout/add_menu_fab_view.dart`) bottom-right on every shell page
+except the add/import/detail/edit ones (where it would either be
+redundant or overlap the page's own controls — see
+`_addItemFabHiddenRoutes` in `app_shell_view.dart`), and on every notes
+route (`_isNotesRoute`) and tasks route (`_isTasksRoute`): the notes
+browser and the task list show their own floating **New note** / **New
+task** button in that same spot instead, and the other notes and tasks
+pages have none. Tapping Add turns its plus into a cross (a 45° turn)
+and fans out three small labelled buttons above it, top to bottom:
+**New note** (`/notes/new`; the folder defaults to the first one, and
+with no folders it says to create one first), **New task**
+(`/tasks/new`) and **Add item** (`/items/new`). Picking one closes the
+menu and opens that page; tapping Add again, or anywhere outside the
+menu, closes it. The options stay in the bottom-right corner with the
+button (their `SizeTransition` uses `fixedCrossAxisSizeFactor: 1`, so a
+row is only as wide as its label and button), and the small buttons are
+centred on the large one. `AddMenuFabView` only knows the labels, icons and
+callbacks the shell hands it, so `shared/` still imports no module.
+There is a footer with a GitHub link and the current year.
 The light/dark theme toggle and the logout button (signed-in only) live
 inside the nav menu itself rather than as separate pinned header buttons —
 on screens narrower than `navWideBreakpoint` (640px) that means they're
@@ -100,6 +113,8 @@ added (`app_header_view.dart`):
   tapping an open header closes it. Every section starts closed each time
   the menu opens. Tapping an item closes the menu and navigates; `home`
   is not used here, since each module's home is also one of its items.
+- **Tasks** comes after Notes: "All tasks" (`/tasks`, also its home),
+  "Completed" (`/tasks/completed`) and "New task" (`/tasks/new`).
 - Theme, accent colour and log out come last, as before. Search stays
   pinned in the header.
 
@@ -488,6 +503,65 @@ writing one adapter and changing one line in `composition_root.dart`.
   `TextField`-backed implementation of the port that records toolbar
   calls, so `enterText` works on the body. The codec, the mapper, the Quill
   controller and the toolbar have their own tests next to it.
+
+### Tasks
+
+The `tasks` module (`frontend/lib/modules/tasks/`) is a flat to-do list
+with no folders. It reads and writes one Firestore collection, `tasks`,
+through `FirestoreTaskRepository`, which implements `TaskReadService` and
+`TaskWriteService`. A task document has `owner_id`, `name`,
+`importance` (`low`/`mid`/`high`), `completed`, `created_at` and
+`updated_at`. `owner_id` is what the security rule in `firestore.rules`
+checks, as for every other collection, so a document without it (added
+by hand in the console, say) is invisible to the app. `TaskMapper`
+defaults whatever is missing or unreadable (no name → empty, unknown
+importance → `low`, no `completed` → not completed).
+
+`watchAll()` filters on `owner_id` only, so it needs no composite
+index. `sortTasksUtil` does the ordering client-side: tasks still to do
+come first, most important first and then newest first, followed by the
+completed ones, most recently updated first.
+
+- **Task list** (`/tasks`, `TaskListContainer` → `TaskListView`): a
+  header with "N to do · N done", then one row per task still to do
+  (`TaskTileView`): a checkbox that ticks it off, the name and an
+  importance picker (`TaskImportancePickerView`, the same signal-bars
+  icons and colours as notes). A ticked-off task leaves this list; when
+  any are done a "Completed (N)" button below the list opens
+  `/tasks/completed`. Tapping a row opens the task; the floating **New
+  task** button opens `/tasks/new`.
+- **Completed tasks** (`/tasks/completed`, `CompletedTasksContainer` →
+  `CompletedTasksView`, reusing `TaskListStateService` for its
+  `completed` list): each completed task, struck through, with an undo
+  button ("Mark as not done", sends it back to `/tasks`) and a trash
+  button ("Delete forever"), which asks for confirmation before deleting
+  the document.
+  Checkbox and importance changes write straight away
+  (`TaskListStateService`); a failed write shows a snackbar
+  (`runTaskChangeUtil`).
+- **Add / edit** (`/tasks/new`, `/tasks/:id`): one `TaskFormView` with a
+  name field and an importance picker, saved with the button, Enter or
+  Cmd/Ctrl+S. Creating a task (`AddTaskStateService`) goes back to the
+  list. On an existing task (`EditTaskStateService`) the importance
+  picker and the "Completed" checkbox save immediately, Save writes the
+  name and shows "Task saved", and the trash button deletes after a
+  confirmation dialog, then returns to `/tasks`.
+
+On wide screens (`itemViewModeWideBreakpoint`, 640px and up) Home keeps
+the single row of latest items, then puts its extra sections side by
+side in equal columns (`HomeView._wideColumns`): "Tasks to do" on the
+left, "Latest notes" on the right, which shows at most
+`latestNotesWideCount` (4) notes there. On narrow screens the sections
+stack, and "Latest notes" shows all 8.
+
+Home shows a **Tasks to do** section above "Latest notes"
+(`PendingTasksContainer` → `PendingTasksView`, handed to `HomeContainer`
+as an extra section in `app_router.dart`, like the notes one). It lists
+up to `pendingTasksCount` (8) tasks not yet completed, in the task
+list's order (most important, then newest), using the same rows as
+`/tasks`. Ticking one completes it, so it drops out of the section. When
+more are waiting it adds "+N more", and "See all" opens `/tasks`. With
+nothing left it says "Nothing to do.".
 
 ### Home vs. "All items" vs. "Completed"
 

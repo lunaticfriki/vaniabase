@@ -24,6 +24,11 @@ import 'package:frontend/modules/notes/presentation/latest_notes/latest_notes_co
 import 'package:frontend/modules/notes/presentation/notes_browser/notes_browser_container.dart';
 import 'package:frontend/modules/notes/presentation/notes_shell/notes_shell_container.dart';
 import 'package:frontend/modules/notes/presentation/pinned_notes/pinned_notes_container.dart';
+import 'package:frontend/modules/tasks/presentation/add_task/add_task_container.dart';
+import 'package:frontend/modules/tasks/presentation/completed_tasks/completed_tasks_container.dart';
+import 'package:frontend/modules/tasks/presentation/edit_task/edit_task_container.dart';
+import 'package:frontend/modules/tasks/presentation/pending_tasks/pending_tasks_container.dart';
+import 'package:frontend/modules/tasks/presentation/task_list/task_list_container.dart';
 import 'package:frontend/shared/layout/app_shell_view.dart';
 import 'package:frontend/shared/routing/go_router_refresh_stream.dart';
 import 'package:frontend/shared/session/session_state_service.dart';
@@ -79,7 +84,12 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
             path: '/',
             pageBuilder: (context, state) => _fastPage(
               state,
-              const HomeContainer(extraSections: [LatestNotesContainer()]),
+              const HomeContainer(
+                extraSections: [
+                  PendingTasksContainer(),
+                  LatestNotesContainer(),
+                ],
+              ),
             ),
           ),
           ShellRoute(
@@ -143,6 +153,28 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
                     '/notes/${state.pathParameters['id']}',
               ),
             ],
+          ),
+          GoRoute(
+            path: '/tasks',
+            pageBuilder: (context, state) =>
+                _fastPage(state, const TaskListContainer()),
+          ),
+          GoRoute(
+            path: '/tasks/completed',
+            pageBuilder: (context, state) =>
+                _fastPage(state, const CompletedTasksContainer()),
+          ),
+          GoRoute(
+            path: '/tasks/new',
+            pageBuilder: (context, state) =>
+                _fastPage(state, const AddTaskContainer()),
+          ),
+          GoRoute(
+            path: '/tasks/:id',
+            pageBuilder: (context, state) => _fastPage(
+              state,
+              EditTaskContainer(taskId: state.pathParameters['id']!),
+            ),
           ),
           GoRoute(
             path: '/items',

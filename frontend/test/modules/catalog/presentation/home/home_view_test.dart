@@ -10,7 +10,11 @@ import '../../application/item/item_read_model_mother.dart';
 void main() {
   final items = ItemReadModelMother.list(10);
 
-  Future<void> pumpAt(WidgetTester tester, Size size) async {
+  Future<void> pumpAt(
+    WidgetTester tester,
+    Size size, {
+    List<Widget> extraSections = const [Text('Latest notes')],
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -20,7 +24,7 @@ void main() {
           body: HomeView(
             items: items,
             onItemTap: (_) {},
-            extraSections: const [Text('Latest notes')],
+            extraSections: extraSections,
           ),
         ),
       ),
@@ -87,6 +91,32 @@ void main() {
       expect(
         tester.getTopLeft(find.text('Latest notes')).dy,
         greaterThan(tester.getTopLeft(find.byType(ItemCardView).first).dy),
+      );
+    });
+
+    testWidgets('desktop puts the extra sections side by side', (tester) async {
+      await pumpAt(
+        tester,
+        const Size(1200, 900),
+        extraSections: const [Text('Tasks to do'), Text('Latest notes')],
+      );
+
+      final tasks = tester.getTopLeft(find.text('Tasks to do'));
+      final notes = tester.getTopLeft(find.text('Latest notes'));
+      expect(tasks.dy, notes.dy);
+      expect(tasks.dx, lessThan(notes.dx));
+    });
+
+    testWidgets('mobile stacks the extra sections', (tester) async {
+      await pumpAt(
+        tester,
+        const Size(400, 2400),
+        extraSections: const [Text('Tasks to do'), Text('Latest notes')],
+      );
+
+      expect(
+        tester.getTopLeft(find.text('Tasks to do')).dy,
+        lessThan(tester.getTopLeft(find.text('Latest notes')).dy),
       );
     });
   });

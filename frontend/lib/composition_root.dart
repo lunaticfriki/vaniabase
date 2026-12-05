@@ -14,6 +14,9 @@ import 'package:frontend/modules/notes/application/folder/note_folder_write_serv
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 import 'package:frontend/modules/notes/infrastructure/firestore_note_repository.dart';
+import 'package:frontend/modules/tasks/application/task/task_read_service.dart';
+import 'package:frontend/modules/tasks/application/task/task_write_service.dart';
+import 'package:frontend/modules/tasks/infrastructure/firestore_task_repository.dart';
 import 'package:frontend/shared/rich_text_editor/markdown_rich_text_codec.dart';
 import 'package:frontend/shared/rich_text_editor/quill/quill_rich_text_editor.dart';
 import 'package:frontend/shared/rich_text_editor/rich_text_editor.dart';
@@ -104,5 +107,18 @@ Future<void> configureDependencies() async {
   );
   getIt.registerFactory<NoteFolderWriteService>(
     () => getIt<FirestoreNoteRepository>(),
+  );
+
+  getIt.registerLazySingleton<FirestoreTaskRepository>(
+    () => FirestoreTaskRepository(
+      getIt<FirebaseFirestore>(),
+      getIt<FirebaseAuth>(),
+    ),
+  );
+  getIt.registerFactory<TaskReadService>(
+    () => getIt<FirestoreTaskRepository>(),
+  );
+  getIt.registerFactory<TaskWriteService>(
+    () => getIt<FirestoreTaskRepository>(),
   );
 }

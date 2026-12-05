@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:frontend/modules/catalog/presentation/item_detail/item_detail_view.dart';
+import 'package:frontend/shared/layout/add_menu_fab_view.dart';
 import 'package:frontend/shared/layout/app_header_view.dart';
 import 'package:frontend/shared/session/session_state_service.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +17,9 @@ const _addItemFabHiddenRoutes = {
 bool _isNotesRoute(String? path) =>
     path == '/notes' || (path?.startsWith('/notes/') ?? false);
 
+bool _isTasksRoute(String? path) =>
+    path == '/tasks' || (path?.startsWith('/tasks/') ?? false);
+
 class AppShellView extends StatelessWidget {
   const AppShellView({required this.state, required this.child, super.key});
 
@@ -26,29 +30,32 @@ class AppShellView extends StatelessWidget {
 
   Widget? _floatingButtons(BuildContext context) {
     final path = state.fullPath;
-    if (_addItemFabHiddenRoutes.contains(path) || _isNotesRoute(path)) {
+    if (_addItemFabHiddenRoutes.contains(path) ||
+        _isNotesRoute(path) ||
+        _isTasksRoute(path)) {
       return null;
     }
-    final addItem = FloatingActionButton(
-      key: const ValueKey('add-item-fab'),
-      heroTag: 'add-item-fab',
-      onPressed: () => context.go('/items/new'),
-      tooltip: 'Add item',
-      child: const Icon(Pixel.plus),
-    );
-    if (path != '/') return addItem;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        FloatingActionButton(
-          key: const ValueKey('add-note-fab'),
-          heroTag: 'add-note-fab',
-          onPressed: () => context.push('/notes/new'),
-          tooltip: 'New note',
-          child: const Icon(Pixel.noteplus),
+    return AddMenuFabView(
+      key: ValueKey('add-menu-$path'),
+      actions: [
+        AddMenuAction(
+          id: 'note',
+          label: 'New note',
+          icon: Pixel.noteplus,
+          onTap: () => context.push('/notes/new'),
         ),
-        const SizedBox(width: 16),
-        addItem,
+        AddMenuAction(
+          id: 'task',
+          label: 'New task',
+          icon: Pixel.checklist,
+          onTap: () => context.push('/tasks/new'),
+        ),
+        AddMenuAction(
+          id: 'item',
+          label: 'Add item',
+          icon: Pixel.fileplus,
+          onTap: () => context.go('/items/new'),
+        ),
       ],
     );
   }
@@ -78,6 +85,9 @@ class AppShellView extends StatelessWidget {
               onNavigateNotes: () => context.go('/notes/all'),
               onNavigateNoteFolders: () => context.go('/notes'),
               onNavigatePinnedNotes: () => context.go('/notes/pinned'),
+              onNavigateTasks: () => context.go('/tasks'),
+              onNavigateNewTask: () => context.push('/tasks/new'),
+              onNavigateCompletedTasks: () => context.go('/tasks/completed'),
               onLogout: () async {
                 await context.read<SessionStateService>().clear();
                 if (context.mounted) context.go('/login');

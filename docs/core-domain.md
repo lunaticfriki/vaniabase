@@ -1,7 +1,7 @@
 # `core` — the domain
 
 `core` is a plain Dart package with no Flutter, no HTTP, no database
-driver — just the two bounded contexts that define what vaniabase *is*,
+driver — just the bounded contexts that define what vaniabase *is*,
 independent of how it's shown (`frontend`). `frontend` depends on it; it
 depends on nothing project-specific.
 
@@ -199,6 +199,32 @@ Repository ports: `NoteFolderRepository`
 `NoteRepository` (`modules/notes/domain/repositories/note_repository.dart`).
 `NoteRepository.listByOwner(ownerId, folderId:)` returns the owner's
 notes (optionally only one folder's), most recently updated first.
+
+## Tasks — a plain to-do list
+
+A fourth, deliberately small bounded context: a user keeps a flat list
+of tasks, with no folders. One entity, stored in one flat Firestore
+collection (`tasks`).
+
+**Task** (`modules/tasks/domain/entities/task.dart`) — an owner, a
+**TaskName** (1-200 characters, trimmed), a **TaskImportance** (`low`,
+`mid` or `high`, `low` by default; `TaskImportance.parse` throws
+`InvalidTaskImportanceError` on any other name) and a `completed` flag,
+plus `createdAt`/`updatedAt`. `TaskImportance` is its own enum rather
+than a reuse of `NoteImportance`, so the two modules don't depend on
+each other even though the values match today.
+Behaviour:
+
+- `Task.create` starts a task as not completed.
+- `rename(name)`, `changeImportance(importance)`, `complete()` and
+  `reopen()` each bump `updatedAt`, and each is a no-op when nothing
+  changes, so re-saving the same value doesn't count as an edit.
+- A completed task can still be renamed or reprioritised: completing is
+  not a lock.
+
+Repository port: `TaskRepository`
+(`modules/tasks/domain/repositories/task_repository.dart`), with
+`listByOwner(ownerId, completed:)`.
 
 ## Shared building blocks
 

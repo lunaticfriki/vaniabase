@@ -20,6 +20,7 @@ class HomeView extends StatelessWidget {
 
   static const _gutter = 16.0;
   static const _spacing = 12.0;
+  static const _columnSpacing = 24.0;
   static const _desktopRowMinItemWidth = 150.0;
   static const _desktopRowMaxItemWidth = 190.0;
 
@@ -51,8 +52,11 @@ class HomeView extends StatelessWidget {
               ? _desktopRow(contentWidth)
               : _mobileGrid(width, contentWidth),
         ),
-        for (final section in extraSections)
-          _section(top: 8, bottom: _gutter, child: section),
+        if (isWide && extraSections.length > 1)
+          _section(top: 8, bottom: _gutter, child: _wideColumns())
+        else
+          for (final section in extraSections)
+            _section(top: 8, bottom: _gutter, child: section),
         const SliverToBoxAdapter(child: AppFooterView()),
       ],
     );
@@ -69,6 +73,18 @@ class HomeView extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _wideColumns() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (index, section) in extraSections.indexed) ...[
+          if (index > 0) const SizedBox(width: _columnSpacing),
+          Expanded(child: section),
+        ],
+      ],
     );
   }
 

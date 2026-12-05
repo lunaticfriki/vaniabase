@@ -45,17 +45,20 @@ void main() {
             ),
             GoRoute(
               path: '/items/new',
-              builder: (context, state) => const SizedBox(),
+              builder: (context, state) => const Text('/items/new'),
             ),
             GoRoute(
               path: '/items/:id',
               builder: (context, state) => const SizedBox(),
             ),
+            for (final path in ['/notes/new', '/tasks/new'])
+              GoRoute(path: path, builder: (context, state) => Text(path)),
             for (final path in [
               '/notes',
-              '/notes/new',
-              '/notes/:id',
+              '/tasks',
+              '/tasks/:id',
               '/notes/:id/edit',
+              '/notes/:id',
               '/notes/folders/:folderId/delete',
             ])
               GoRoute(
@@ -76,70 +79,102 @@ void main() {
     );
   }
 
-  testWidgets('home has a new-note FAB left of the add-item one', (
+  Finder fab(String id) => find.byKey(ValueKey('add-menu-$id'));
+
+  testWidgets('home has one add button, a plus, with its options hidden', (
     tester,
   ) async {
     await tester.pumpWidget(buildApp('/'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(FloatingActionButton), findsNWidgets(2));
-    final note = tester.getCenter(find.byKey(const ValueKey('add-note-fab')));
-    final item = tester.getCenter(find.byKey(const ValueKey('add-item-fab')));
-    expect(note.dx, lessThan(item.dx));
-    expect(note.dy, closeTo(item.dy, 1));
-  });
-
-  testWidgets('FAB icons: plus for add item, note-plus for new note', (
-    tester,
-  ) async {
-    await tester.pumpWidget(buildApp('/'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('add-item-fab')),
-        matching: find.byIcon(Pixel.plus),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('add-note-fab')),
-        matching: find.byIcon(Pixel.noteplus),
-      ),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('the home new-note FAB opens a new note', (tester) async {
-    await tester.pumpWidget(buildApp('/'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('add-note-fab')));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(FloatingActionButton), findsNothing);
-  });
-
-  testWidgets('shows the add-item FAB on the items list page', (tester) async {
-    await tester.pumpWidget(buildApp('/items'));
     await tester.pumpAndSettle();
 
     expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(
+      find.descendant(of: fab('fab'), matching: find.byIcon(Pixel.plus)),
+      findsOneWidget,
+    );
+    expect(fab('note'), findsNothing);
+  });
+
+  testWidgets('tapping the add button lists note, task and item, top down', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildApp('/'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(fab('fab'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('New note'), findsOneWidget);
+    expect(find.text('New task'), findsOneWidget);
+    expect(find.text('Add item'), findsOneWidget);
+    final note = tester.getCenter(fab('note')).dy;
+    final task = tester.getCenter(fab('task')).dy;
+    final item = tester.getCenter(fab('item')).dy;
+    expect(note, lessThan(task));
+    expect(task, lessThan(item));
+    expect(item, lessThan(tester.getCenter(fab('fab')).dy));
+  });
+
+  testWidgets('the options open bottom-right, lined up with the button', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(buildApp('/'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(fab('fab'));
+    await tester.pumpAndSettle();
+
+    final button = tester.getRect(fab('fab'));
+    expect(button.right, greaterThan(1100));
+    for (final id in ['note', 'task', 'item']) {
+      expect(tester.getRect(fab(id)).right, closeTo(button.right - 8, 1));
+    }
+    expect(tester.getTopLeft(find.text('New note')).dx, greaterThan(900));
+  });
+
+  testWidgets('tapping the add button again closes it', (tester) async {
+    await tester.pumpWidget(buildApp('/'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(fab('fab'));
+    await tester.pumpAndSettle();
+    await tester.tap(fab('fab'));
+    await tester.pumpAndSettle();
+
+    expect(fab('note'), findsNothing);
+  });
+
+  for (final (id, page) in [
+    ('note', '/notes/new'),
+    ('task', '/tasks/new'),
+    ('item', '/items/new'),
+  ]) {
+    testWidgets('the $id option opens $page', (tester) async {
+      await tester.pumpWidget(buildApp('/'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(fab('fab'));
+      await tester.pumpAndSettle();
+      await tester.tap(fab(id));
+      await tester.pumpAndSettle();
+
+      expect(find.text(page), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
+    });
+  }
+
+  testWidgets('shows the add button on the items list page', (tester) async {
+    await tester.pumpWidget(buildApp('/items'));
+    await tester.pumpAndSettle();
+
+    expect(fab('fab'), findsOneWidget);
   });
 
   testWidgets('hides the add-item FAB on an item detail page', (tester) async {
     await tester.pumpWidget(buildApp('/items/abc123'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(FloatingActionButton), findsNothing);
-  });
-
-  testWidgets('tapping the FAB navigates to the add-item form', (tester) async {
-    await tester.pumpWidget(buildApp('/items'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
 
     expect(find.byType(FloatingActionButton), findsNothing);
@@ -151,8 +186,12 @@ void main() {
     '/notes/n1',
     '/notes/n1/edit',
     '/notes/folders/f1/delete',
+    '/tasks',
+    '/tasks/new',
+    '/tasks/completed',
+    '/tasks/t1',
   ]) {
-    testWidgets('hides the add-item FAB on $location (notes has its own)', (
+    testWidgets('hides the add button on $location (it has its own)', (
       tester,
     ) async {
       await tester.pumpWidget(buildApp(location));

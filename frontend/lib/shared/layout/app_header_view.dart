@@ -10,6 +10,7 @@ import 'package:pixelarticons/pixel.dart';
 const navWideBreakpoint = 640.0;
 const databaseSectionLabel = 'Database';
 const notesSectionLabel = 'Notes';
+const tasksSectionLabel = 'Tasks';
 
 const navSubItemIndent = 32.0;
 
@@ -333,6 +334,9 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
     required this.onNavigateNotes,
     required this.onNavigateNoteFolders,
     required this.onNavigatePinnedNotes,
+    required this.onNavigateTasks,
+    required this.onNavigateNewTask,
+    required this.onNavigateCompletedTasks,
     required this.onLogout,
     super.key,
   });
@@ -353,6 +357,9 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onNavigateNotes;
   final VoidCallback onNavigateNoteFolders;
   final VoidCallback onNavigatePinnedNotes;
+  final VoidCallback onNavigateTasks;
+  final VoidCallback onNavigateNewTask;
+  final VoidCallback onNavigateCompletedTasks;
   final VoidCallback onLogout;
 
   @override
@@ -451,6 +458,30 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
             label: 'Pinned',
             icon: Pixel.pin,
             onTap: onNavigatePinnedNotes,
+          ),
+        ],
+      ),
+      _NavModule(
+        home: _NavItem(
+          label: tasksSectionLabel,
+          icon: Pixel.checklist,
+          onTap: onNavigateTasks,
+        ),
+        items: [
+          _NavItem(
+            label: 'All tasks',
+            icon: Pixel.checklist,
+            onTap: onNavigateTasks,
+          ),
+          _NavItem(
+            label: 'Completed',
+            icon: Pixel.check,
+            onTap: onNavigateCompletedTasks,
+          ),
+          _NavItem(
+            label: 'New task',
+            icon: Pixel.plus,
+            onTap: onNavigateNewTask,
           ),
         ],
       ),

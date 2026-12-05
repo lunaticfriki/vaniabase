@@ -2,8 +2,11 @@ import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:flutter/material.dart';
 import 'package:frontend/modules/notes/application/note/note_read_model.dart';
 import 'package:frontend/modules/notes/presentation/note_card_grid_view.dart';
+import 'package:frontend/shared/layout/item_view_mode.dart';
 
 const latestNotesTitle = 'Latest notes';
+
+const latestNotesWideCount = 4;
 
 class LatestNotesView extends StatelessWidget {
   const LatestNotesView({
@@ -52,6 +55,9 @@ class LatestNotesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isWide =
+        MediaQuery.sizeOf(context).width >= itemViewModeWideBreakpoint;
+    final shown = isWide ? notes.take(latestNotesWideCount).toList() : notes;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -69,12 +75,12 @@ class LatestNotesView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        ..._body(theme),
+        ..._body(theme, shown),
       ],
     );
   }
 
-  List<Widget> _body(ThemeData theme) {
+  List<Widget> _body(ThemeData theme, List<NoteReadModel> notes) {
     if (loading) {
       return const [
         Padding(
