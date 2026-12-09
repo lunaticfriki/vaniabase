@@ -110,8 +110,9 @@ class ItemListStateService extends Cubit<ItemListState> {
 
   void setPageSize(int pageSize) {
     if (pageSize == _pageSize) return;
+    final firstVisibleIndex = (_page - 1) * _pageSize;
     _pageSize = pageSize;
-    _page = 1;
+    _page = firstVisibleIndex ~/ pageSize + 1;
     _emitPage();
   }
 

@@ -18,6 +18,31 @@ class ItemCardView extends StatelessWidget {
 
   static const _shadowOffset = 6.0;
   static const _shadowInset = 12.0;
+  static const _detailsPadding = 8.0;
+  static const _detailsGap = 4.0;
+
+  static double chromeHeight(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final textScaler = MediaQuery.textScalerOf(context);
+    double lineHeight(TextStyle? style) {
+      final painter = TextPainter(
+        text: TextSpan(text: 'Ag', style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: textScaler,
+        maxLines: 1,
+      )..layout();
+      final height = painter.height.ceilToDouble();
+      painter.dispose();
+      return height;
+    }
+
+    return _shadowOffset +
+        _detailsPadding * 2 +
+        lineHeight(textTheme.titleSmall) +
+        lineHeight(textTheme.bodySmall) +
+        _detailsGap +
+        lineHeight(textTheme.labelSmall);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +91,7 @@ class ItemCardView extends StatelessWidget {
                       children: [
                         sizedImage,
                         Padding(
-                          padding: const EdgeInsets.all(8),
+                          padding: const EdgeInsets.all(_detailsPadding),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -82,9 +107,11 @@ class ItemCardView extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: _detailsGap),
                               Text(
                                 '${categoryLabel(item.category)} · ${item.format.map(formatLabel).join(', ')}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.labelSmall
                                     ?.copyWith(
                                       color: Theme.of(

@@ -54,3 +54,51 @@ int itemViewModeGridAwarePageSize(BuildContext context, ItemViewMode mode) {
   );
   return columns * itemViewModeGridDesktopRows;
 }
+
+const itemViewModeDesktopMaxRows = 3;
+const itemViewModeDesktopFitMinItemWidth = 90.0;
+const _cardImageAspectRatio = 3 / 4;
+const _gridSpacing = 12.0;
+
+class DesktopItemGridLayout {
+  const DesktopItemGridLayout({
+    required this.columns,
+    required this.rows,
+    required this.itemWidth,
+  });
+
+  final int columns;
+  final int rows;
+  final double itemWidth;
+
+  int get pageSize => columns * rows;
+}
+
+DesktopItemGridLayout desktopItemGridLayout({
+  required double availableWidth,
+  required double availableHeight,
+  required double cardChromeHeight,
+}) {
+  var rows = itemViewModeDesktopMaxRows;
+  var itemWidth = 0.0;
+  while (true) {
+    final rowHeight = (availableHeight - _gridSpacing * (rows - 1)) / rows;
+    final imageHeight = rowHeight - cardChromeHeight;
+    itemWidth = imageHeight * _cardImageAspectRatio;
+    if (itemWidth >= itemViewModeDesktopFitMinItemWidth || rows == 1) break;
+    rows--;
+  }
+  final widthCap = availableWidth < itemViewModeGridDesktopMaxItemWidth
+      ? availableWidth
+      : itemViewModeGridDesktopMaxItemWidth;
+  final clampedWidth = itemWidth.clamp(1.0, widthCap).toDouble();
+  final columns = ResponsiveItemGrid.columnsThatFit(
+    availableWidth: availableWidth,
+    minItemWidth: clampedWidth,
+  );
+  return DesktopItemGridLayout(
+    columns: columns,
+    rows: rows,
+    itemWidth: clampedWidth,
+  );
+}

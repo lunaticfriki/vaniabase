@@ -24,6 +24,7 @@ class ItemListView extends StatelessWidget {
     this.sortOption,
     this.onSortChanged,
     this.onExport,
+    this.onPageSizeChanged,
     super.key,
   });
 
@@ -38,6 +39,9 @@ class ItemListView extends StatelessWidget {
   final void Function(ItemReadModel item) onItemTap;
   final ItemViewMode viewMode;
   final ValueChanged<ItemViewMode> onViewModeChanged;
+  final ValueChanged<int>? onPageSizeChanged;
+
+  static const _desktopGridSlack = 4.0;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +50,7 @@ class ItemListView extends StatelessWidget {
     final effectiveMode = isWide ? ItemViewMode.grid : viewMode;
 
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, isWide ? 0 : 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -106,48 +110,103 @@ class ItemListView extends StatelessWidget {
             child: SwipePageDetector(
               onSwipeNext: result.hasNextPage ? onNext : null,
               onSwipePrevious: result.hasPreviousPage ? onPrevious : null,
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    result.items.isEmpty
-                        ? const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 32),
-                            child: Center(child: Text('No items yet.')),
-                          )
-                        : ResponsiveItemGrid<ItemReadModel>(
-                            items: result.items,
-                            keyBuilder: (item) => ValueKey(item.id),
-                            targetColumns: effectiveMode.targetColumns(isWide),
-                            minItemWidth: effectiveMode.minItemWidth(isWide),
-                            maxItemWidth: effectiveMode.maxItemWidth(isWide),
-                            itemBuilder: (context, item) => ItemCardView(
-                              item: item,
-                              onTap: () => onItemTap(item),
-                              showDetails: effectiveMode.showDetails(isWide),
-                            ),
-                          ),
-                    const SizedBox(height: 24),
-                    const AppFooterView(),
-                  ],
-                ),
-              ),
+              child: isWide
+                  ? _desktopGrid(context)
+                  : _scrollableGrid(effectiveMode, isWide),
             ),
           ),
-          if (result.totalPages > 1) ...[
-            const SizedBox(height: 12),
-            PaginationControlView(
-              page: result.page,
-              totalPages: result.totalPages,
-              hasPreviousPage: result.hasPreviousPage,
-              hasNextPage: result.hasNextPage,
-              onPrevious: onPrevious,
-              onNext: onNext,
-              onPageChanged: onPageChanged,
+          if (isWide) ...[
+            const SizedBox(height: 8),
+            Visibility.maintain(
+              visible: result.totalPages > 1,
+              child: _pagination(),
             ),
+            const AppFooterView(),
+          ] else if (result.totalPages > 1) ...[
+            const SizedBox(height: 12),
+            _pagination(),
           ],
         ],
       ),
     );
+  }
+
+  Widget _pagination() {
+    return PaginationControlView(
+      page: result.page,
+      totalPages: result.totalPages < 1 ? 1 : result.totalPages,
+      hasPreviousPage: result.hasPreviousPage,
+      hasNextPage: result.hasNextPage,
+      onPrevious: onPrevious,
+      onNext: onNext,
+      onPageChanged: onPageChanged,
+    );
+  }
+
+  Widget _emptyMessage() {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 32),
+      child: Center(child: Text('No items yet.')),
+    );
+  }
+
+  Widget _scrollableGrid(ItemViewMode effectiveMode, bool isWide) {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          result.items.isEmpty
+              ? _emptyMessage()
+              : ResponsiveItemGrid<ItemReadModel>(
+                  items: result.items,
+                  keyBuilder: (item) => ValueKey(item.id),
+                  targetColumns: effectiveMode.targetColumns(isWide),
+                  minItemWidth: effectiveMode.minItemWidth(isWide),
+                  maxItemWidth: effectiveMode.maxItemWidth(isWide),
+                  itemBuilder: (context, item) => ItemCardView(
+                    item: item,
+                    onTap: () => onItemTap(item),
+                    showDetails: effectiveMode.showDetails(isWide),
+                  ),
+                ),
+          const SizedBox(height: 24),
+          const AppFooterView(),
+        ],
+      ),
+    );
+  }
+
+  Widget _desktopGrid(BuildContext context) {
+    final cardChromeHeight = ItemCardView.chromeHeight(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final layout = desktopItemGridLayout(
+          availableWidth: constraints.maxWidth,
+          availableHeight: constraints.maxHeight - _desktopGridSlack,
+          cardChromeHeight: cardChromeHeight,
+        );
+        _reportPageSize(layout.pageSize);
+        if (result.items.isEmpty) return _emptyMessage();
+        return ClipRect(
+          child: ResponsiveItemGrid<ItemReadModel>(
+            items: result.items.take(layout.pageSize).toList(),
+            keyBuilder: (item) => ValueKey(item.id),
+            targetColumns: layout.columns,
+            horizontalPadding:
+                MediaQuery.sizeOf(context).width - constraints.maxWidth,
+            minItemWidth: layout.itemWidth,
+            maxItemWidth: layout.itemWidth,
+            itemBuilder: (context, item) =>
+                ItemCardView(item: item, onTap: () => onItemTap(item)),
+          ),
+        );
+      },
+    );
+  }
+
+  void _reportPageSize(int pageSize) {
+    final callback = onPageSizeChanged;
+    if (callback == null || pageSize == result.pageSize) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => callback(pageSize));
   }
 }

@@ -20,6 +20,21 @@ void main() {
   });
 
   group('ItemListStateService', () {
+    test('setPageSize keeps the first visible item on the new page', () async {
+      final service = ItemListStateService(readService);
+      addTearDown(service.close);
+      await Future<void>.delayed(Duration.zero);
+      service.goToPage(3);
+      final firstVisible = (service.state as ItemListLoaded).result.items.first;
+
+      service.setPageSize(4);
+
+      final state = service.state as ItemListLoaded;
+      expect(state.result.pageSize, 4);
+      expect(state.result.page, 6);
+      expect(state.result.items.first.id, firstVisible.id);
+    });
+
     blocTest<ItemListStateService, ItemListState>(
       'loads page 1 on construction',
       build: () => ItemListStateService(readService),

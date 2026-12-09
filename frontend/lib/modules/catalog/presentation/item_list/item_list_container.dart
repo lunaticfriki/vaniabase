@@ -62,6 +62,9 @@ class _ItemListContainerState extends State<ItemListContainer> {
   }
 
   void _syncPageSize() {
+    final isWide =
+        MediaQuery.sizeOf(context).width >= itemViewModeWideBreakpoint;
+    if (isWide) return;
     _stateService.setPageSize(
       itemViewModeGridAwarePageSize(context, _viewModeService.state),
     );
@@ -115,6 +118,7 @@ class _ItemListContainerState extends State<ItemListContainer> {
                 onNext: () => context.read<ItemListStateService>().nextPage(),
                 onPageChanged: (page) =>
                     context.read<ItemListStateService>().goToPage(page),
+                onPageSizeChanged: _stateService.setPageSize,
                 onItemTap: (item) => context.push('/items/${item.id}'),
               ),
             ),

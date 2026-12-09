@@ -588,11 +588,31 @@ combine).
 
 Both pages, plus `/categories/:category` and `/formats/:format`, lay out
 items with the same `ResponsiveItemGrid`
-(`shared/layout/responsive_item_grid.dart`): centered, targeting 5
-columns by default so a 10-item page reads as two clean rows on a wide
-screen, narrowing to fewer, wider columns (and more rows) on small
-screens. Tapping a card on any of these pages opens
-`/items/:id`. A floating **Add item** button (see "Pages and navigation"
+(`shared/layout/responsive_item_grid.dart`), centered. On mobile it
+targets up to 5 columns, narrowing to fewer, wider columns (and more rows)
+on small screens. On desktop the columns, rows and card size come from
+the viewport (see below). Tapping a card on any of these pages opens
+`/items/:id`.
+
+On desktop (width ≥ `itemViewModeWideBreakpoint`) every
+`ItemListView`-backed page fits the viewport with **no vertical scroll**:
+the grid takes whatever height is left between the title row and the
+pagination control + footer (both pinned below it; the pagination slot is
+always reserved via `Visibility.maintain`, so its appearing can't change
+the height and loop the layout). `desktopItemGridLayout`
+(`shared/layout/item_view_mode.dart`) sizes cards from that height: up to
+`itemViewModeDesktopMaxRows` (3) rows, each card's width derived from the
+row height minus `ItemCardView.chromeHeight` (the measured details text +
+shadow) at the image's 3:4 ratio, capped at
+`itemViewModeGridDesktopMaxItemWidth`. If 3 rows would make cards
+narrower than `itemViewModeDesktopFitMinItemWidth` (90px) it drops to 2,
+then 1. Columns are as many as fit the width, and the page size is
+`columns × rows`, reported by the view through `onPageSizeChanged` to
+`ItemListStateService.setPageSize` (the container only sets the page size
+itself on mobile). `setPageSize` keeps the first visible item on screen
+rather than jumping to page 1, so resizing the window doesn't lose your
+place. Mobile is unchanged: a scrollable grid with the fixed page sizes
+from `itemViewModeGridAwarePageSize`. A floating **Add item** button (see "Pages and navigation"
 above) is the primary way to reach `/items/new` from any of them.
 
 Home's items section is titled "Latest items". Every home section (the
