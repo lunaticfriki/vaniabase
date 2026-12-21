@@ -107,6 +107,32 @@ void main() {
       expect(tasks.dx, lessThan(notes.dx));
     });
 
+    testWidgets('desktop wraps sections that do not fit in one row', (
+      tester,
+    ) async {
+      const sections = [
+        Text('Tasks to do'),
+        Text('Kakebo'),
+        Text('Latest notes'),
+      ];
+
+      await pumpAt(tester, const Size(1200, 900), extraSections: sections);
+      final wideTops = {
+        for (final title in ['Tasks to do', 'Kakebo', 'Latest notes'])
+          tester.getTopLeft(find.text(title)).dy,
+      };
+      expect(wideTops, hasLength(1));
+
+      await pumpAt(tester, const Size(800, 1400), extraSections: sections);
+      final tasks = tester.getTopLeft(find.text('Tasks to do'));
+      final kakebo = tester.getTopLeft(find.text('Kakebo'));
+      final notes = tester.getTopLeft(find.text('Latest notes'));
+      expect(kakebo.dy, tasks.dy);
+      expect(kakebo.dx, greaterThan(tasks.dx));
+      expect(notes.dy, greaterThan(tasks.dy));
+      expect(notes.dx, tasks.dx);
+    });
+
     testWidgets('mobile stacks the extra sections', (tester) async {
       await pumpAt(
         tester,

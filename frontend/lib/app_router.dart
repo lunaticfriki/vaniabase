@@ -19,6 +19,7 @@ import 'package:frontend/modules/kakebo/presentation/accounts/accounts_container
 import 'package:frontend/modules/kakebo/presentation/calendar/kakebo_calendar_container.dart';
 import 'package:frontend/modules/kakebo/presentation/categories/categories_container.dart';
 import 'package:frontend/modules/kakebo/presentation/movement_form/movement_form_container.dart';
+import 'package:frontend/modules/kakebo/presentation/summary/kakebo_summary_container.dart';
 import 'package:frontend/modules/notes/presentation/all_notes/all_notes_container.dart';
 import 'package:frontend/modules/notes/presentation/add_note/add_note_container.dart';
 import 'package:frontend/modules/notes/presentation/delete_note_folder/delete_note_folder_container.dart';
@@ -91,6 +92,7 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
               const HomeContainer(
                 extraSections: [
                   PendingTasksContainer(),
+                  KakeboSummaryContainer(),
                   LatestNotesContainer(),
                 ],
               ),

@@ -20,7 +20,7 @@ screen on-screen.
 |---|---|---|
 | `/login` | Sign in with email + password | no |
 | `/signup` | Register (email, username, password) | no |
-| `/` | Home: a compact preview of recently added items, then the tasks to do, then the latest notes | yes |
+| `/` | Home: a compact preview of recently added items, then the tasks to do, a Kakebo summary and the latest notes | yes |
 | `/items` | The full catalog, paginated, sortable | yes |
 | `/completed` | Items marked completed (reuses `/items`'s list view) | yes |
 | `/items/new` | Add an item | yes |
@@ -570,11 +570,15 @@ completed ones, most recently updated first.
   confirmation dialog, then returns to `/tasks`.
 
 On wide screens (`itemViewModeWideBreakpoint`, 640px and up) Home keeps
-the single row of latest items, then puts its extra sections side by
-side in equal columns (`HomeView._wideColumns`): "Tasks to do" on the
-left, "Latest notes" on the right, which shows at most
-`latestNotesWideCount` (4) notes there. On narrow screens the sections
-stack, and "Latest notes" shows all 8.
+the single row of latest items, then lays its extra sections out in
+equal columns (`HomeView._wideColumns`), in order: "Tasks to do",
+"Kakebo" and "Latest notes". It fits as many columns of at least 300px
+(`_minColumnWidth`) as the content width allows and wraps the rest onto
+another row, so at 1100px all three sit side by side, while at ~800px
+Tasks and Kakebo share a row and Latest notes takes the full width
+below. "Latest notes" shows at most `latestNotesWideCount` (4) notes on
+wide screens. On narrow screens the sections stack, and "Latest notes"
+shows all 8.
 
 Home shows a **Tasks to do** section above "Latest notes"
 (`PendingTasksContainer` → `PendingTasksView`, handed to `HomeContainer`
@@ -716,6 +720,21 @@ movement the trash icon deletes it after a confirmation.
   asks for a name and a kind; the pencil renames. Deleting a category
   keeps its movements: `deleteCategory` clears their `category_id` (they
   show as "No category") and then deletes the category.
+
+#### Home summary
+
+Home shows a **Kakebo** section between "Tasks to do" and "Latest notes"
+(`KakeboSummaryContainer` → `KakeboSummaryView` in
+`kakebo/presentation/summary/`, handed to `HomeContainer` in
+`app_router.dart` like the other extra sections). It is read-only.
+`KakeboSummaryStateService` watches accounts and movements (not
+categories), builds the ledger with `buildKakeboLedgerUtil` and shows,
+over every account: the total balance today, then this month's incomes,
+expenses and net from the 1st up to today (transfers between accounts
+cancel out, so they are not shown), then each account (sorted as on
+`/kakebo`, with its colour) and its balance today. Movements dated after
+today are left out. "See all" opens `/kakebo`; with no accounts it says
+"No accounts yet.".
 
 #### Navigation
 

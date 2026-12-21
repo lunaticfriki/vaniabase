@@ -21,6 +21,7 @@ class HomeView extends StatelessWidget {
   static const _gutter = 16.0;
   static const _spacing = 12.0;
   static const _columnSpacing = 24.0;
+  static const _minColumnWidth = 300.0;
   static const _desktopRowMinItemWidth = 150.0;
   static const _desktopRowMaxItemWidth = 190.0;
 
@@ -53,7 +54,7 @@ class HomeView extends StatelessWidget {
               : _mobileGrid(width, contentWidth),
         ),
         if (isWide && extraSections.length > 1)
-          _section(top: 8, bottom: _gutter, child: _wideColumns())
+          _section(top: 8, bottom: _gutter, child: _wideColumns(contentWidth))
         else
           for (final section in extraSections)
             _section(top: 8, bottom: _gutter, child: section),
@@ -76,13 +77,26 @@ class HomeView extends StatelessWidget {
     );
   }
 
-  Widget _wideColumns() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _wideColumns(double contentWidth) {
+    final fit =
+        ((contentWidth + _columnSpacing) / (_minColumnWidth + _columnSpacing))
+            .floor()
+            .clamp(1, extraSections.length);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (index, section) in extraSections.indexed) ...[
-          if (index > 0) const SizedBox(width: _columnSpacing),
-          Expanded(child: section),
+        for (var start = 0; start < extraSections.length; start += fit) ...[
+          if (start > 0) const SizedBox(height: _gutter * 2),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (index, section)
+                  in extraSections.skip(start).take(fit).indexed) ...[
+                if (index > 0) const SizedBox(width: _columnSpacing),
+                Expanded(child: section),
+              ],
+            ],
+          ),
         ],
       ],
     );
