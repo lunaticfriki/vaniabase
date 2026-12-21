@@ -298,6 +298,11 @@ PopupMenuItem<ThemeMode> _themeModeMenuItem(
   );
 }
 
+const downloadDataLabel = 'Download data';
+
+_NavItem _downloadItem(VoidCallback onTap) =>
+    _NavItem(label: downloadDataLabel, icon: Pixel.download, onTap: onTap);
+
 class _NavModule {
   const _NavModule({required this.home, required this.items});
 
@@ -342,6 +347,10 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
     required this.onNavigateKakeboAccounts,
     required this.onNavigateKakeboCategories,
     required this.onNavigateNewMovement,
+    required this.onDownloadDatabase,
+    required this.onDownloadNotes,
+    required this.onDownloadTasks,
+    required this.onDownloadKakebo,
     required this.onLogout,
     super.key,
   });
@@ -369,6 +378,10 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onNavigateKakeboAccounts;
   final VoidCallback onNavigateKakeboCategories;
   final VoidCallback onNavigateNewMovement;
+  final VoidCallback onDownloadDatabase;
+  final VoidCallback onDownloadNotes;
+  final VoidCallback onDownloadTasks;
+  final VoidCallback onDownloadKakebo;
   final VoidCallback onLogout;
 
   @override
@@ -436,6 +449,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
         onTap: onNavigateAddItem,
       ),
       _NavItem(label: 'Import', icon: Pixel.upload, onTap: onNavigateImport),
+      _downloadItem(onDownloadDatabase),
     ];
     final modules = [
       _NavModule(
@@ -468,6 +482,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
             icon: Pixel.pin,
             onTap: onNavigatePinnedNotes,
           ),
+          _downloadItem(onDownloadNotes),
         ],
       ),
       _NavModule(
@@ -492,6 +507,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
             icon: Pixel.plus,
             onTap: onNavigateNewTask,
           ),
+          _downloadItem(onDownloadTasks),
         ],
       ),
       _NavModule(
@@ -521,6 +537,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
             icon: Pixel.plus,
             onTap: onNavigateNewMovement,
           ),
+          _downloadItem(onDownloadKakebo),
         ],
       ),
     ];

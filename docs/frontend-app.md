@@ -175,6 +175,10 @@ client-side over whatever the stream last delivered, since the client SDK
 has no server-side `offset()`, sort-by-derived-field, or grouping
 support.
 
+The one exception is **Download data** (see "Downloading data" below),
+which reads each collection once with `get()` so the backup is complete
+rather than whatever the cache delivers first.
+
 ### Notes
 
 The `notes` module (`frontend/lib/modules/notes/`) reads and writes two
@@ -920,6 +924,48 @@ Saving goes through `FilePicker.platform.saveFile` — the same package
 already used for picking the bulk-import file — which opens a native
 save dialog on desktop/mobile and triggers a browser download on web, no
 extra platform-specific code needed.
+
+### Downloading data (local copies)
+
+Every module's header menu (Database, Notes, Tasks, Kakebo — the wide
+dropdowns and the narrow hamburger alike) ends with a **Download data**
+entry (`downloadDataLabel`) that saves the whole module, unfiltered, to a
+single `.json` file, so the user can keep local copies of everything they
+have in Firestore. It's a full-fidelity backup, unlike the catalog's CSV
+Export above, which only covers the items on screen and drops ids and
+timestamps so the file can be re-imported.
+
+| Menu | File | Collections |
+|---|---|---|
+| Database | `vaniabase-database-<yyyy-MM-dd>.json` | `items` |
+| Notes | `vaniabase-notes-<yyyy-MM-dd>.json` | `folders`, `notes` (body as stored, i.e. Markdown) |
+| Tasks | `vaniabase-tasks-<yyyy-MM-dd>.json` | `tasks` |
+| Kakebo | `vaniabase-kakebo-<yyyy-MM-dd>.json` | `accounts`, `categories`, `movements` (amounts in cents, days as `yyyy-MM-dd`) |
+
+Every file shares one envelope (`shared/backup/backup_file_util.dart`,
+`buildBackupFile`): `app`, `module`, `version` (`backupFormatVersion`,
+currently 1), `exportedAt`, `counts` per collection, then the
+collections themselves. Records keep their Firestore ids (so references
+such as a note's `folderId` or a movement's `accountId`/`categoryId`
+resolve within the file), enums are written by name, timestamps as UTC
+ISO-8601, and each collection is sorted oldest first (movements by day).
+Catalog images are referenced by `imageUrl`; the image files themselves
+aren't downloaded.
+
+Each module owns its slice under `application/backup/`: a
+`<Module>BackupReadService` port with one-shot `fetchAll…()` reads, and a
+pure `<module>_backup_util.dart` (`build<Module>Backup` serialises,
+`load<Module>Backup` fetches then serialises). The Firestore repository
+implements the port with a plain `where('owner_id', …).get()` — a
+deliberate exception to the live-`watchAll` rule below, since a stream's
+first snapshot can come from the local cache (which may only hold a
+limited query's documents, e.g. the latest notes) and a backup must not
+be silently partial. The presentation helper
+(`presentation/download_<module>_backup_util.dart`) hands the loader to
+`downloadBackupWithFeedback` (`shared/backup/download_backup_util.dart`),
+which shows a "Preparing…" snackbar, saves via `saveBackupFile`
+(`FilePicker.platform.saveFile`, like Export) and reports the record
+count, or an error. Cancelling the save dialog shows nothing.
 
 ### Adding and viewing an item
 

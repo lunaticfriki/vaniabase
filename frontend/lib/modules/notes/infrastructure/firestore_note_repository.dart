@@ -4,6 +4,7 @@ import 'package:core/modules/notes/domain/value_objects/note_color.dart';
 import 'package:core/modules/notes/domain/value_objects/note_importance.dart';
 import 'package:core/shared/value_objects/timestamp.dart' as domain;
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:frontend/modules/notes/application/backup/notes_backup_read_service.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_model.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_service.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_write_service.dart';
@@ -19,7 +20,8 @@ class FirestoreNoteRepository
         NoteReadService,
         NoteWriteService,
         NoteFolderReadService,
-        NoteFolderWriteService {
+        NoteFolderWriteService,
+        NotesBackupReadService {
   FirestoreNoteRepository(this._firestore, this._firebaseAuth);
 
   final FirebaseFirestore _firestore;
@@ -60,6 +62,22 @@ class FirestoreNoteRepository
           .map((doc) => NoteMapper.toReadModel(doc.id, _dataOf(doc)))
           .toList(),
     );
+  }
+
+  @override
+  Future<List<NoteReadModel>> fetchAllNotes() async {
+    final snapshot = await _notes.where('owner_id', isEqualTo: _uid).get();
+    return snapshot.docs
+        .map((doc) => NoteMapper.toReadModel(doc.id, _dataOf(doc)))
+        .toList();
+  }
+
+  @override
+  Future<List<NoteFolderReadModel>> fetchAllFolders() async {
+    final snapshot = await _folders.where('owner_id', isEqualTo: _uid).get();
+    return snapshot.docs
+        .map((doc) => NoteFolderMapper.toReadModel(doc.id, _dataOf(doc)))
+        .toList();
   }
 
   @override

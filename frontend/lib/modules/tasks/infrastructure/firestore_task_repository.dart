@@ -1,12 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:core/modules/tasks/domain/value_objects/task_importance.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:frontend/modules/tasks/application/backup/tasks_backup_read_service.dart';
 import 'package:frontend/modules/tasks/application/task/task_read_model.dart';
 import 'package:frontend/modules/tasks/application/task/task_read_service.dart';
 import 'package:frontend/modules/tasks/application/task/task_write_service.dart';
 import 'package:frontend/modules/tasks/infrastructure/acl/task_mapper.dart';
 
-class FirestoreTaskRepository implements TaskReadService, TaskWriteService {
+class FirestoreTaskRepository
+    implements TaskReadService, TaskWriteService, TasksBackupReadService {
   FirestoreTaskRepository(this._firestore, this._firebaseAuth);
 
   final FirebaseFirestore _firestore;
@@ -31,6 +33,14 @@ class FirestoreTaskRepository implements TaskReadService, TaskWriteService {
               .map((doc) => TaskMapper.toReadModel(doc.id, _dataOf(doc)))
               .toList(),
         );
+  }
+
+  @override
+  Future<List<TaskReadModel>> fetchAllTasks() async {
+    final snapshot = await _tasks.where('owner_id', isEqualTo: _uid).get();
+    return snapshot.docs
+        .map((doc) => TaskMapper.toReadModel(doc.id, _dataOf(doc)))
+        .toList();
   }
 
   @override

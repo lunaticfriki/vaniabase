@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:frontend/modules/catalog/presentation/download_catalog_backup_util.dart';
 import 'package:frontend/modules/catalog/presentation/item_detail/item_detail_view.dart';
+import 'package:frontend/modules/kakebo/presentation/download_kakebo_backup_util.dart';
+import 'package:frontend/modules/notes/presentation/download_notes_backup_util.dart';
+import 'package:frontend/modules/tasks/presentation/download_tasks_backup_util.dart';
 import 'package:frontend/shared/layout/add_menu_fab_view.dart';
 import 'package:frontend/shared/layout/app_header_view.dart';
 import 'package:frontend/shared/session/session_state_service.dart';
@@ -104,6 +108,10 @@ class AppShellView extends StatelessWidget {
                   context.go('/kakebo/categories'),
               onNavigateNewMovement: () =>
                   context.push('/kakebo/movements/new'),
+              onDownloadDatabase: () => downloadCatalogBackup(context),
+              onDownloadNotes: () => downloadNotesBackup(context),
+              onDownloadTasks: () => downloadTasksBackup(context),
+              onDownloadKakebo: () => downloadKakeboBackup(context),
               onLogout: () async {
                 await context.read<SessionStateService>().clear();
                 if (context.mounted) context.go('/login');

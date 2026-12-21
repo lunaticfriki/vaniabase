@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:frontend/modules/kakebo/application/account/bank_account_read_model.dart';
 import 'package:frontend/modules/kakebo/application/account/bank_account_read_service.dart';
 import 'package:frontend/modules/kakebo/application/account/bank_account_write_service.dart';
+import 'package:frontend/modules/kakebo/application/backup/kakebo_backup_read_service.dart';
 import 'package:frontend/modules/kakebo/application/category/movement_category_read_model.dart';
 import 'package:frontend/modules/kakebo/application/category/movement_category_read_service.dart';
 import 'package:frontend/modules/kakebo/application/category/movement_category_write_service.dart';
@@ -23,7 +24,8 @@ class FirestoreKakeboRepository
         MovementCategoryReadService,
         MovementCategoryWriteService,
         MovementReadService,
-        MovementWriteService {
+        MovementWriteService,
+        KakeboBackupReadService {
   FirestoreKakeboRepository(this._firestore, this._firebaseAuth);
 
   final FirebaseFirestore _firestore;
@@ -56,6 +58,26 @@ class FirestoreKakeboRepository
               snapshot.docs.map((doc) => map(doc.id, _dataOf(doc))).toList(),
         );
   }
+
+  Future<List<T>> _fetch<T>(
+    CollectionReference<Map<String, dynamic>> collection,
+    T Function(String id, Map<String, dynamic> data) map,
+  ) async {
+    final snapshot = await collection.where('owner_id', isEqualTo: _uid).get();
+    return snapshot.docs.map((doc) => map(doc.id, _dataOf(doc))).toList();
+  }
+
+  @override
+  Future<List<BankAccountReadModel>> fetchAllAccounts() =>
+      _fetch(_accounts, KakeboMapper.toAccount);
+
+  @override
+  Future<List<MovementCategoryReadModel>> fetchAllCategories() =>
+      _fetch(_categories, KakeboMapper.toCategory);
+
+  @override
+  Future<List<MovementReadModel>> fetchAllMovements() =>
+      _fetch(_movements, KakeboMapper.toMovement);
 
   @override
   Stream<List<BankAccountReadModel>> watchAccounts() =>

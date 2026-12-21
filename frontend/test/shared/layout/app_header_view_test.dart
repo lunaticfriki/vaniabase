@@ -38,6 +38,10 @@ void main() {
     VoidCallback? onNavigateNoteFolders,
     VoidCallback? onNavigatePinnedNotes,
     VoidCallback? onNavigateKakeboAccounts,
+    VoidCallback? onDownloadDatabase,
+    VoidCallback? onDownloadNotes,
+    VoidCallback? onDownloadTasks,
+    VoidCallback? onDownloadKakebo,
   }) {
     return MultiBlocProvider(
       providers: [
@@ -71,6 +75,10 @@ void main() {
             onNavigateKakeboAccounts: onNavigateKakeboAccounts ?? () {},
             onNavigateKakeboCategories: () {},
             onNavigateNewMovement: () {},
+            onDownloadDatabase: onDownloadDatabase ?? () {},
+            onDownloadNotes: onDownloadNotes ?? () {},
+            onDownloadTasks: onDownloadTasks ?? () {},
+            onDownloadKakebo: onDownloadKakebo ?? () {},
             onLogout: () {},
           ),
         ),
@@ -182,6 +190,35 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(navigatedToAccounts, isTrue);
+  });
+
+  testWidgets('wide screen: every module dropdown offers Download data', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final downloaded = <String>[];
+
+    await tester.pumpWidget(
+      buildApp(
+        onDownloadDatabase: () => downloaded.add('Database'),
+        onDownloadNotes: () => downloaded.add('Notes'),
+        onDownloadTasks: () => downloaded.add('Tasks'),
+        onDownloadKakebo: () => downloaded.add('Kakebo'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final module in ['Database', 'Notes', 'Tasks', 'Kakebo']) {
+      await tester.tap(find.text(module));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(downloadDataLabel));
+      await tester.pumpAndSettle();
+    }
+
+    expect(downloaded, ['Database', 'Notes', 'Tasks', 'Kakebo']);
   });
 
   testWidgets('wide screen: Folders opens the folder browser', (tester) async {
@@ -314,6 +351,23 @@ void main() {
       expect(find.text('All notes'), findsOneWidget);
     });
 
+    testWidgets('Download data, inside Kakebo, downloads the kakebo data', (
+      tester,
+    ) async {
+      var downloaded = false;
+      await openMenu(
+        tester,
+        buildApp(onDownloadKakebo: () => downloaded = true),
+      );
+
+      await tester.tap(find.text('Kakebo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(downloadDataLabel));
+      await tester.pumpAndSettle();
+
+      expect(downloaded, isTrue);
+    });
+
     testWidgets('Pinned, inside Notes, opens the pinned notes', (tester) async {
       var navigatedToPinned = false;
       await openMenu(
@@ -410,6 +464,10 @@ void main() {
               onNavigateKakeboAccounts: () {},
               onNavigateKakeboCategories: () {},
               onNavigateNewMovement: () {},
+              onDownloadDatabase: () {},
+              onDownloadNotes: () {},
+              onDownloadTasks: () {},
+              onDownloadKakebo: () {},
               onLogout: () {},
             ),
           ),
@@ -469,6 +527,10 @@ void main() {
             onNavigateKakeboAccounts: () {},
             onNavigateKakeboCategories: () {},
             onNavigateNewMovement: () {},
+            onDownloadDatabase: () {},
+            onDownloadNotes: () {},
+            onDownloadTasks: () {},
+            onDownloadKakebo: () {},
             onLogout: () {},
           ),
         ),

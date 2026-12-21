@@ -3,12 +3,14 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:frontend/modules/catalog/application/backup/catalog_backup_read_service.dart';
 import 'package:frontend/modules/catalog/application/item/item_read_model.dart';
 import 'package:frontend/modules/catalog/application/item/item_read_service.dart';
 import 'package:frontend/modules/catalog/application/item/item_write_service.dart';
 import 'package:frontend/modules/catalog/infrastructure/acl/item_mapper.dart';
 
-class FirestoreItemRepository implements ItemReadService, ItemWriteService {
+class FirestoreItemRepository
+    implements ItemReadService, ItemWriteService, CatalogBackupReadService {
   FirestoreItemRepository(this._firestore, this._firebaseAuth, this._storage);
 
   final FirebaseFirestore _firestore;
@@ -67,6 +69,14 @@ class FirestoreItemRepository implements ItemReadService, ItemWriteService {
               .map((doc) => ItemMapper.toReadModel(doc.id, doc.data()))
               .toList(),
         );
+  }
+
+  @override
+  Future<List<ItemReadModel>> fetchAllItems() async {
+    final snapshot = await _items.where('owner_id', isEqualTo: _uid).get();
+    return snapshot.docs
+        .map((doc) => ItemMapper.toReadModel(doc.id, doc.data()))
+        .toList();
   }
 
   @override

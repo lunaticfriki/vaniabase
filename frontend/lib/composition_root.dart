@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:frontend/modules/catalog/application/backup/catalog_backup_read_service.dart';
 import 'package:frontend/modules/catalog/application/item/item_read_service.dart';
 import 'package:frontend/modules/catalog/application/item/item_write_service.dart';
 import 'package:frontend/modules/catalog/infrastructure/firestore_item_repository.dart';
@@ -11,16 +12,19 @@ import 'package:frontend/modules/identity/infrastructure/firebase_identity_repos
 import 'package:frontend/modules/identity/infrastructure/local_remembered_accounts_repository.dart';
 import 'package:frontend/modules/kakebo/application/account/bank_account_read_service.dart';
 import 'package:frontend/modules/kakebo/application/account/bank_account_write_service.dart';
+import 'package:frontend/modules/kakebo/application/backup/kakebo_backup_read_service.dart';
 import 'package:frontend/modules/kakebo/application/category/movement_category_read_service.dart';
 import 'package:frontend/modules/kakebo/application/category/movement_category_write_service.dart';
 import 'package:frontend/modules/kakebo/application/movement/movement_read_service.dart';
 import 'package:frontend/modules/kakebo/application/movement/movement_write_service.dart';
 import 'package:frontend/modules/kakebo/infrastructure/firestore_kakebo_repository.dart';
+import 'package:frontend/modules/notes/application/backup/notes_backup_read_service.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_service.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_write_service.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
 import 'package:frontend/modules/notes/application/note/note_write_service.dart';
 import 'package:frontend/modules/notes/infrastructure/firestore_note_repository.dart';
+import 'package:frontend/modules/tasks/application/backup/tasks_backup_read_service.dart';
 import 'package:frontend/modules/tasks/application/task/task_read_service.dart';
 import 'package:frontend/modules/tasks/application/task/task_write_service.dart';
 import 'package:frontend/modules/tasks/infrastructure/firestore_task_repository.dart';
@@ -96,6 +100,9 @@ Future<void> configureDependencies() async {
   getIt.registerFactory<ItemWriteService>(
     () => getIt<FirestoreItemRepository>(),
   );
+  getIt.registerFactory<CatalogBackupReadService>(
+    () => getIt<FirestoreItemRepository>(),
+  );
 
   getIt.registerLazySingleton<FirestoreNoteRepository>(
     () => FirestoreNoteRepository(
@@ -115,6 +122,9 @@ Future<void> configureDependencies() async {
   getIt.registerFactory<NoteFolderWriteService>(
     () => getIt<FirestoreNoteRepository>(),
   );
+  getIt.registerFactory<NotesBackupReadService>(
+    () => getIt<FirestoreNoteRepository>(),
+  );
 
   getIt.registerLazySingleton<FirestoreTaskRepository>(
     () => FirestoreTaskRepository(
@@ -126,6 +136,9 @@ Future<void> configureDependencies() async {
     () => getIt<FirestoreTaskRepository>(),
   );
   getIt.registerFactory<TaskWriteService>(
+    () => getIt<FirestoreTaskRepository>(),
+  );
+  getIt.registerFactory<TasksBackupReadService>(
     () => getIt<FirestoreTaskRepository>(),
   );
 
@@ -151,6 +164,9 @@ Future<void> configureDependencies() async {
     () => getIt<FirestoreKakeboRepository>(),
   );
   getIt.registerFactory<MovementWriteService>(
+    () => getIt<FirestoreKakeboRepository>(),
+  );
+  getIt.registerFactory<KakeboBackupReadService>(
     () => getIt<FirestoreKakeboRepository>(),
   );
 }
