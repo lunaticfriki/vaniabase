@@ -7,6 +7,7 @@ import 'package:frontend/modules/notes/presentation/download_notes_backup_util.d
 import 'package:frontend/modules/tasks/presentation/download_tasks_backup_util.dart';
 import 'package:frontend/shared/layout/add_menu_fab_view.dart';
 import 'package:frontend/shared/layout/app_header_view.dart';
+import 'package:frontend/shared/layout/download_all_data_util.dart';
 import 'package:frontend/shared/session/session_state_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pixelarticons/pixel.dart';
@@ -112,6 +113,7 @@ class AppShellView extends StatelessWidget {
               onDownloadNotes: () => downloadNotesBackup(context),
               onDownloadTasks: () => downloadTasksBackup(context),
               onDownloadKakebo: () => downloadKakeboBackup(context),
+              onDownloadAll: () => downloadAllData(context),
               onLogout: () async {
                 await context.read<SessionStateService>().clear();
                 if (context.mounted) context.go('/login');

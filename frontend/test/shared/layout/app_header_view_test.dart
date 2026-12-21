@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/shared/layout/app_header_view.dart';
@@ -42,6 +43,7 @@ void main() {
     VoidCallback? onDownloadNotes,
     VoidCallback? onDownloadTasks,
     VoidCallback? onDownloadKakebo,
+    VoidCallback? onDownloadAll,
   }) {
     return MultiBlocProvider(
       providers: [
@@ -79,6 +81,7 @@ void main() {
             onDownloadNotes: onDownloadNotes ?? () {},
             onDownloadTasks: onDownloadTasks ?? () {},
             onDownloadKakebo: onDownloadKakebo ?? () {},
+            onDownloadAll: onDownloadAll ?? () {},
             onLogout: () {},
           ),
         ),
@@ -90,7 +93,7 @@ void main() {
     'wide screen: catalog pages are grouped under a Database dropdown, '
     'followed by a Notes dropdown, no hamburger',
     (tester) async {
-      tester.view.physicalSize = const Size(1024, 800);
+      tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -140,7 +143,7 @@ void main() {
   testWidgets('wide screen: the Notes dropdown lists its pages', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1024, 800);
+    tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -221,8 +224,25 @@ void main() {
     expect(downloaded, ['Database', 'Notes', 'Tasks', 'Kakebo']);
   });
 
+  testWidgets('wide screen: a header button downloads all data', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var downloaded = false;
+
+    await tester.pumpWidget(buildApp(onDownloadAll: () => downloaded = true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(downloadAllDataLabel));
+    await tester.pumpAndSettle();
+
+    expect(downloaded, isTrue);
+  });
+
   testWidgets('wide screen: Folders opens the folder browser', (tester) async {
-    tester.view.physicalSize = const Size(1024, 800);
+    tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -243,7 +263,7 @@ void main() {
   testWidgets('wide screen: picking a Database entry navigates there', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1024, 800);
+    tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -368,6 +388,17 @@ void main() {
       expect(downloaded, isTrue);
     });
 
+    testWidgets('Download all data sits outside the modules', (tester) async {
+      var downloaded = false;
+      await openMenu(tester, buildApp(onDownloadAll: () => downloaded = true));
+
+      expect(find.text(downloadAllDataLabel), findsOneWidget);
+      await tester.tap(find.text(downloadAllDataLabel));
+      await tester.pumpAndSettle();
+
+      expect(downloaded, isTrue);
+    });
+
     testWidgets('Pinned, inside Notes, opens the pinned notes', (tester) async {
       var navigatedToPinned = false;
       await openMenu(
@@ -468,6 +499,7 @@ void main() {
               onDownloadNotes: () {},
               onDownloadTasks: () {},
               onDownloadKakebo: () {},
+              onDownloadAll: () {},
               onLogout: () {},
             ),
           ),
@@ -531,6 +563,7 @@ void main() {
             onDownloadNotes: () {},
             onDownloadTasks: () {},
             onDownloadKakebo: () {},
+            onDownloadAll: () {},
             onLogout: () {},
           ),
         ),
@@ -538,9 +571,42 @@ void main() {
     );
   }
 
+  for (final width in [navWideBreakpoint, 1440.0]) {
+    testWidgets(
+      'wide screen ($width px): signed in, the title fits next to every action',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final session = authenticatedSession(
+          displayName: 'Maximiliana Bartholomew',
+        );
+        addTearDown(session.close);
+
+        await tester.pumpWidget(buildAuthenticatedApp(session));
+        await tester.pumpAndSettle();
+
+        final title = tester.renderObject<RenderParagraph>(
+          find.text('VANIABASE'),
+        );
+        expect(
+          tester.getSize(find.text('VANIABASE')).width,
+          greaterThanOrEqualTo(title.getMaxIntrinsicWidth(double.infinity)),
+        );
+        expect(find.byTooltip('Log out'), findsOneWidget);
+        expect(find.byIcon(Pixel.menu), findsNothing);
+      },
+    );
+  }
+
   testWidgets(
     'shows a salutation with the signed-in user\'s name before the menu',
     (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final session = authenticatedSession();
       addTearDown(session.close);
 

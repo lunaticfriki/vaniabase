@@ -82,16 +82,25 @@ callbacks the shell hands it, so `shared/` still imports no module.
 There is a footer with a GitHub link and the current year.
 The light/dark theme toggle and the logout button (signed-in only) live
 inside the nav menu itself rather than as separate pinned header buttons —
-on screens narrower than `navWideBreakpoint` (640px) that means they're
+on screens narrower than `navWideBreakpoint` (1280px) that means they're
 part of the same hamburger dropdown as every other page link
 (`_showResponsiveMenu` in `app_header_view.dart`, which opens as a
 full-width dropdown with one collapsible section per module, followed by
-the theme options and, if signed in, log out); on wide screens they render as
+Download all data, the theme options and, if signed in, log out); on wide screens they render as
 the trailing icons in the same horizontally-scrollable icon row as the
 rest of the nav (wrapped in a `SingleChildScrollView` so the row degrades
 to a horizontal scroll instead of overflowing as pages are added, rather
 than requiring the wide-screen icon row to keep shrinking). `/login` and
 `/signup` render standalone, outside the shell.
+
+`navWideBreakpoint` is 1280px, not a tablet-ish 640px, because the wide
+header carries a lot: the greeting (up to 160px), Search, four module
+dropdowns, Download all data, theme, accent colour and log out. Below
+about 1250px that row squeezed the "VANIABASE" title out of view, since
+the toolbar lays out the actions before the title. A header test pins
+this: signed in with a long name, at `navWideBreakpoint` the title must
+get its full intrinsic width. If a new header action is added, that test
+says whether the breakpoint has to move.
 
 Navigation is grouped by module so it stays readable as modules are
 added (`app_header_view.dart`):
@@ -966,6 +975,23 @@ be silently partial. The presentation helper
 which shows a "Preparing…" snackbar, saves via `saveBackupFile`
 (`FilePicker.platform.saveFile`, like Export) and reports the record
 count, or an error. Cancelling the save dialog shows nothing.
+
+**Download all data** (`downloadAllDataLabel`) grabs every module at
+once, e.g. for a monthly snapshot. On wide screens it's a download icon
+button in the header, right after the module dropdowns; in the narrow
+hamburger it's its own entry below the modules. It produces the same
+four files as the per-module entries (one `.json` per module, not
+merged). `downloadAllData` (`shared/layout/download_all_data_util.dart`)
+passes the four module loaders to `downloadAllBackupsWithFeedback`
+(`shared/backup/download_all_backups_util.dart`), which fetches them all
+in parallel first — if any read fails nothing is saved and it reports
+"Could not download all data." — then saves each file in turn through
+`saveBackupFile`. On web that's four browser downloads (the browser may
+ask once to allow multiple downloads); on desktop/mobile it's one save
+dialog per file. The final snackbar reports how many files and records
+were saved; cancelled dialogs are skipped, a file that fails to save
+doesn't stop the rest ("Downloaded X of N files; some could not be
+saved."), and cancelling every dialog shows nothing.
 
 ### Adding and viewing an item
 

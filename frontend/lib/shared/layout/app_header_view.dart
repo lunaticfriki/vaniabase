@@ -7,7 +7,7 @@ import 'package:frontend/shared/theme/app_theme.dart';
 import 'package:frontend/shared/theme/theme_state_service.dart';
 import 'package:pixelarticons/pixel.dart';
 
-const navWideBreakpoint = 640.0;
+const navWideBreakpoint = 1280.0;
 const databaseSectionLabel = 'Database';
 const notesSectionLabel = 'Notes';
 const tasksSectionLabel = 'Tasks';
@@ -23,6 +23,7 @@ Future<void> _showResponsiveMenu(
   required ValueChanged<ThemeMode> onThemeChanged,
   required AppAccentColor accentColor,
   required ValueChanged<AppAccentColor> onAccentChanged,
+  required VoidCallback onDownloadAll,
   required bool isAuthenticated,
   required VoidCallback onLogout,
 }) async {
@@ -44,6 +45,17 @@ Future<void> _showResponsiveMenu(
         const PopupMenuDivider(),
       ],
       _CollapsibleModulesEntry(modules: modules),
+      const PopupMenuDivider(),
+      PopupMenuItem<VoidCallback>(
+        value: onDownloadAll,
+        child: const Row(
+          children: [
+            Icon(Pixel.download, size: 20),
+            SizedBox(width: 12),
+            Expanded(child: Text(downloadAllDataLabel)),
+          ],
+        ),
+      ),
       const PopupMenuDivider(),
       for (final mode in ThemeMode.values)
         PopupMenuItem<VoidCallback>(
@@ -299,6 +311,7 @@ PopupMenuItem<ThemeMode> _themeModeMenuItem(
 }
 
 const downloadDataLabel = 'Download data';
+const downloadAllDataLabel = 'Download all data';
 
 _NavItem _downloadItem(VoidCallback onTap) =>
     _NavItem(label: downloadDataLabel, icon: Pixel.download, onTap: onTap);
@@ -351,6 +364,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
     required this.onDownloadNotes,
     required this.onDownloadTasks,
     required this.onDownloadKakebo,
+    required this.onDownloadAll,
     required this.onLogout,
     super.key,
   });
@@ -382,6 +396,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onDownloadNotes;
   final VoidCallback onDownloadTasks;
   final VoidCallback onDownloadKakebo;
+  final VoidCallback onDownloadAll;
   final VoidCallback onLogout;
 
   @override
@@ -581,6 +596,11 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
                       children: [
                         for (final module in modules)
                           _ModuleMenuButton(module: module),
+                        IconButton(
+                          onPressed: onDownloadAll,
+                          icon: const Icon(Pixel.download),
+                          tooltip: downloadAllDataLabel,
+                        ),
                         PopupMenuButton<ThemeMode>(
                           tooltip: 'Theme',
                           icon: Icon(_themeModeIcon(themeMode)),
@@ -638,6 +658,7 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
                       onThemeChanged: onThemeChanged,
                       accentColor: accentColor,
                       onAccentChanged: onAccentChanged,
+                      onDownloadAll: onDownloadAll,
                       isAuthenticated: isAuthenticated,
                       onLogout: onLogout,
                     ),
