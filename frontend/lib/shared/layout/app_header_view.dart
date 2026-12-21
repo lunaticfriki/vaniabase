@@ -11,6 +11,7 @@ const navWideBreakpoint = 640.0;
 const databaseSectionLabel = 'Database';
 const notesSectionLabel = 'Notes';
 const tasksSectionLabel = 'Tasks';
+const kakeboSectionLabel = 'Kakebo';
 
 const navSubItemIndent = 32.0;
 
@@ -337,6 +338,10 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
     required this.onNavigateTasks,
     required this.onNavigateNewTask,
     required this.onNavigateCompletedTasks,
+    required this.onNavigateKakebo,
+    required this.onNavigateKakeboAccounts,
+    required this.onNavigateKakeboCategories,
+    required this.onNavigateNewMovement,
     required this.onLogout,
     super.key,
   });
@@ -360,6 +365,10 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onNavigateTasks;
   final VoidCallback onNavigateNewTask;
   final VoidCallback onNavigateCompletedTasks;
+  final VoidCallback onNavigateKakebo;
+  final VoidCallback onNavigateKakeboAccounts;
+  final VoidCallback onNavigateKakeboCategories;
+  final VoidCallback onNavigateNewMovement;
   final VoidCallback onLogout;
 
   @override
@@ -482,6 +491,35 @@ class AppHeaderView extends StatelessWidget implements PreferredSizeWidget {
             label: 'New task',
             icon: Pixel.plus,
             onTap: onNavigateNewTask,
+          ),
+        ],
+      ),
+      _NavModule(
+        home: _NavItem(
+          label: kakeboSectionLabel,
+          icon: Pixel.euro,
+          onTap: onNavigateKakebo,
+        ),
+        items: [
+          _NavItem(
+            label: 'Calendar',
+            icon: Pixel.calendar,
+            onTap: onNavigateKakebo,
+          ),
+          _NavItem(
+            label: 'Accounts',
+            icon: Pixel.creditcard,
+            onTap: onNavigateKakeboAccounts,
+          ),
+          _NavItem(
+            label: 'Categories',
+            icon: Pixel.label,
+            onTap: onNavigateKakeboCategories,
+          ),
+          _NavItem(
+            label: 'New movement',
+            icon: Pixel.plus,
+            onTap: onNavigateNewMovement,
           ),
         ],
       ),

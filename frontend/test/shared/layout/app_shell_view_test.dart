@@ -51,12 +51,19 @@ void main() {
               path: '/items/:id',
               builder: (context, state) => const SizedBox(),
             ),
-            for (final path in ['/notes/new', '/tasks/new'])
+            for (final path in [
+              '/notes/new',
+              '/tasks/new',
+              '/kakebo/movements/new',
+            ])
               GoRoute(path: path, builder: (context, state) => Text(path)),
             for (final path in [
               '/notes',
               '/tasks',
               '/tasks/:id',
+              '/kakebo',
+              '/kakebo/accounts',
+              '/kakebo/movements/:id',
               '/notes/:id/edit',
               '/notes/:id',
               '/notes/folders/:folderId/delete',
@@ -95,7 +102,7 @@ void main() {
     expect(fab('note'), findsNothing);
   });
 
-  testWidgets('tapping the add button lists note, task and item, top down', (
+  testWidgets('tapping the add button lists note, task, movement and item', (
     tester,
   ) async {
     await tester.pumpWidget(buildApp('/'));
@@ -106,12 +113,15 @@ void main() {
 
     expect(find.text('New note'), findsOneWidget);
     expect(find.text('New task'), findsOneWidget);
+    expect(find.text('New movement'), findsOneWidget);
     expect(find.text('Add item'), findsOneWidget);
     final note = tester.getCenter(fab('note')).dy;
     final task = tester.getCenter(fab('task')).dy;
+    final movement = tester.getCenter(fab('movement')).dy;
     final item = tester.getCenter(fab('item')).dy;
     expect(note, lessThan(task));
-    expect(task, lessThan(item));
+    expect(task, lessThan(movement));
+    expect(movement, lessThan(item));
     expect(item, lessThan(tester.getCenter(fab('fab')).dy));
   });
 
@@ -129,7 +139,7 @@ void main() {
 
     final button = tester.getRect(fab('fab'));
     expect(button.right, greaterThan(1100));
-    for (final id in ['note', 'task', 'item']) {
+    for (final id in ['note', 'task', 'movement', 'item']) {
       expect(tester.getRect(fab(id)).right, closeTo(button.right - 8, 1));
     }
     expect(tester.getTopLeft(find.text('New note')).dx, greaterThan(900));
@@ -150,6 +160,7 @@ void main() {
   for (final (id, page) in [
     ('note', '/notes/new'),
     ('task', '/tasks/new'),
+    ('movement', '/kakebo/movements/new'),
     ('item', '/items/new'),
   ]) {
     testWidgets('the $id option opens $page', (tester) async {
@@ -190,6 +201,10 @@ void main() {
     '/tasks/new',
     '/tasks/completed',
     '/tasks/t1',
+    '/kakebo',
+    '/kakebo/accounts',
+    '/kakebo/movements/new',
+    '/kakebo/movements/m1',
   ]) {
     testWidgets('hides the add button on $location (it has its own)', (
       tester,

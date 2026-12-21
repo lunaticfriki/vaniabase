@@ -15,6 +15,10 @@ import 'package:frontend/modules/catalog/presentation/tags/tags_container.dart';
 import 'package:frontend/modules/catalog/presentation/topics/topics_container.dart';
 import 'package:frontend/modules/identity/presentation/login/login_container.dart';
 import 'package:frontend/modules/identity/presentation/signup/signup_container.dart';
+import 'package:frontend/modules/kakebo/presentation/accounts/accounts_container.dart';
+import 'package:frontend/modules/kakebo/presentation/calendar/kakebo_calendar_container.dart';
+import 'package:frontend/modules/kakebo/presentation/categories/categories_container.dart';
+import 'package:frontend/modules/kakebo/presentation/movement_form/movement_form_container.dart';
 import 'package:frontend/modules/notes/presentation/all_notes/all_notes_container.dart';
 import 'package:frontend/modules/notes/presentation/add_note/add_note_container.dart';
 import 'package:frontend/modules/notes/presentation/delete_note_folder/delete_note_folder_container.dart';
@@ -174,6 +178,37 @@ GoRouter buildAppRouter(SessionStateService sessionStateService) {
             pageBuilder: (context, state) => _fastPage(
               state,
               EditTaskContainer(taskId: state.pathParameters['id']!),
+            ),
+          ),
+          GoRoute(
+            path: '/kakebo',
+            pageBuilder: (context, state) =>
+                _fastPage(state, const KakeboCalendarContainer()),
+          ),
+          GoRoute(
+            path: '/kakebo/accounts',
+            pageBuilder: (context, state) =>
+                _fastPage(state, const AccountsContainer()),
+          ),
+          GoRoute(
+            path: '/kakebo/categories',
+            pageBuilder: (context, state) =>
+                _fastPage(state, const CategoriesContainer()),
+          ),
+          GoRoute(
+            path: '/kakebo/movements/new',
+            pageBuilder: (context, state) => _fastPage(
+              state,
+              MovementFormContainer(
+                initialDate: state.uri.queryParameters['date'],
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/kakebo/movements/:id',
+            pageBuilder: (context, state) => _fastPage(
+              state,
+              MovementFormContainer(movementId: state.pathParameters['id']!),
             ),
           ),
           GoRoute(

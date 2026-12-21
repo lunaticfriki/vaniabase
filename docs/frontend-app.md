@@ -48,6 +48,11 @@ screen on-screen.
 | `/tasks/completed` | Completed tasks (most recently updated first): mark one as not done, or delete it forever | yes |
 | `/tasks/new` | Add a task (name and importance) | yes |
 | `/tasks/:id` | A task: rename it, change its importance, tick it off or delete it | yes |
+| `/kakebo` | The money calendar: day, week, month or year view, per-account and total balances, incomes, expenses and the balance chart | yes |
+| `/kakebo/accounts` | Bank accounts: add, edit (name, colour, opening balance) or delete them | yes |
+| `/kakebo/categories` | Income and expense categories: add, rename or delete them | yes |
+| `/kakebo/movements/new` | Record an income, expense or transfer (`?date=yyyy-MM-dd` presets the day) | yes |
+| `/kakebo/movements/:id` | A movement: edit or delete it | yes |
 
 All of the above except `/login` and `/signup` share a persistent shell
 (`AppShellView`): a header with links to each page, a search button
@@ -58,14 +63,16 @@ and a single floating **Add** button (plus icon, `AddMenuFabView` in
 except the add/import/detail/edit ones (where it would either be
 redundant or overlap the page's own controls — see
 `_addItemFabHiddenRoutes` in `app_shell_view.dart`), and on every notes
-route (`_isNotesRoute`) and tasks route (`_isTasksRoute`): the notes
-browser and the task list show their own floating **New note** / **New
-task** button in that same spot instead, and the other notes and tasks
-pages have none. Tapping Add turns its plus into a cross (a 45° turn)
-and fans out three small labelled buttons above it, top to bottom:
+route (`_isNotesRoute`), tasks route (`_isTasksRoute`) and kakebo route
+(`_isKakeboRoute`): the notes browser, the task list and the kakebo
+calendar show their own floating **New note** / **New task** / **New
+movement** button in that same spot instead, and the other pages of those
+modules have none. Tapping Add turns its plus into a cross (a 45° turn)
+and fans out four small labelled buttons above it, top to bottom:
 **New note** (`/notes/new`; the folder defaults to the first one, and
 with no folders it says to create one first), **New task**
-(`/tasks/new`) and **Add item** (`/items/new`). Picking one closes the
+(`/tasks/new`), **New movement** (`/kakebo/movements/new`) and **Add
+item** (`/items/new`). Picking one closes the
 menu and opens that page; tapping Add again, or anywhere outside the
 menu, closes it. The options stay in the bottom-right corner with the
 button (their `SizeTransition` uses `fixedCrossAxisSizeFactor: 1`, so a
@@ -115,6 +122,8 @@ added (`app_header_view.dart`):
   is not used here, since each module's home is also one of its items.
 - **Tasks** comes after Notes: "All tasks" (`/tasks`, also its home),
   "Completed" (`/tasks/completed`) and "New task" (`/tasks/new`).
+- **Kakebo** comes after Tasks: "Calendar" (`/kakebo`, also its home),
+  "Accounts", "Categories" and "New movement".
 - Theme, accent colour and log out come last, as before. Search stays
   pinned in the header.
 
@@ -563,6 +572,147 @@ list's order (most important, then newest), using the same rows as
 more are waiting it adds "+N more", and "See all" opens `/tasks`. With
 nothing left it says "Nothing to do.".
 
+### Kakebo
+
+The `kakebo` module (`frontend/lib/modules/kakebo/`) is a calendar of
+money across the user's bank accounts (see
+[core-domain.md](core-domain.md#kakebo--money-across-bank-accounts-day-by-day)
+for the rules). It reads and writes three Firestore collections through
+one `FirestoreKakeboRepository`
+(`modules/kakebo/infrastructure/firestore_kakebo_repository.dart`), which
+implements `BankAccountReadService`/`BankAccountWriteService`,
+`MovementCategoryReadService`/`MovementCategoryWriteService` and
+`MovementReadService`/`MovementWriteService`.
+
+| Collection | Fields |
+|---|---|
+| `kakebo_accounts` | `owner_id`, `name`, `color` (an `AccountColor` name), `opening_balance_cents`, `created_at`, `updated_at` |
+| `kakebo_categories` | `owner_id`, `name`, `kind` (`income`/`expense`), `created_at`, `updated_at` |
+| `kakebo_movements` | `owner_id`, `kind` (`income`/`expense`/`transfer`), `date` (`yyyy-MM-dd`), `amount_cents` (always positive), `account_id`, `to_account_id` (transfers only), `category_id` (optional, never on transfers), `concept`, `created_at`, `updated_at` |
+
+Every query filters on `owner_id` only, so no composite index is needed;
+the whole history is watched live and everything else (balances, sums,
+periods) is computed client-side. The mappers
+(`modules/kakebo/infrastructure/acl/`) tolerate hand-made documents: an
+unknown colour reads as purple, an unknown category kind as `expense`, an
+unknown movement kind as `expense`, a missing or unreadable date as
+1 Jan 1970, a missing amount as 0. Amounts are integer cents end to end;
+only the presentation layer turns them into text
+(`modules/kakebo/presentation/kakebo_money_format_util.dart`: Spanish euro
+style, `1.234,56 €`, with a real minus sign).
+
+#### Balances and flows
+
+The arithmetic lives in `core` (`KakeboLedger` and `KakeboPeriod`, see
+[core-domain.md](core-domain.md#kakebo--money-across-bank-accounts-day-by-day)).
+The frontend only adapts its read models to it:
+`buildKakeboLedgerUtil` (`application/ledger/build_kakebo_ledger_util.dart`)
+turns each `BankAccountReadModel` into a `LedgerAccount` (keyed by its
+Firestore id) and each `MovementReadModel` into a `LedgerEntry`, once per
+snapshot. `groupMovementsByDayUtil`
+(`application/movement/group_movements_by_day_util.dart`) groups the
+movements by day, oldest first, for the day view's list.
+
+#### The calendar (`/kakebo`)
+
+`KakeboCalendarContainer` → `KakeboCalendarView`, backed by
+`KakeboCalendarStateService`
+(`application/calendar/kakebo_calendar_state_service.dart`). The service
+watches accounts, categories and movements, waits until all three have
+delivered once, and rebuilds the ledger on every snapshot. It also holds
+the page's own state: the current `KakeboPeriod` (starting on today's
+month), and which accounts are hidden.
+
+- **Toolbar**: a Day / Week / Month / Year switch, previous / Today /
+  next buttons, and the period's title ("21 December 2026", "14-20 Dec
+  2026", "December 2026", "2026").
+- **Accounts legend** (`AccountLegendView`): one chip per account, in its
+  colour, with its balance at the end of the period, plus a **Total** chip
+  with the sum of the visible ones. Tapping an account's chip hides or
+  shows it (`toggleAccount`); every number on the page, the calendar cells
+  and the chart follow. The last visible account can't be hidden.
+  "Accounts" opens `/kakebo/accounts`.
+- **Period summary** (`PeriodSummaryView`): balance at the start, incomes,
+  expenses, net, transfers (only when non-zero) and balance at the end.
+- **The period itself**:
+  - **Month**: a Monday-first grid (`MonthGridView`). Each day shows its
+    number, its end-of-day total, and that day's incomes (`+`) and expenses
+    (`−`) when there are any; today is outlined, days with movements are
+    shaded and future days' totals are muted. The amounts scale down to
+    fit their cell, and on cells narrower than `monthGridCompactCellWidth`
+    (80px, i.e. phones) they're compacted (`1,2k`). Tapping a day opens it
+    in day view.
+  - **Week**: one row per day (`WeekView`) with the total, the incomes and
+    expenses, and each visible account's balance in its colour. Tapping a
+    row opens that day.
+  - **Day**: the day's total, its balance per account, and its movements
+    (`MovementTileView`: kind icon, concept or category, account — or
+    "A → B" for a transfer — and the signed amount in green/red). Tapping a
+    movement opens it for editing.
+  - **Year**: twelve month tiles (`YearView`) with each month's incomes,
+    expenses, net and end-of-month total. Tapping one opens that month.
+- **Chart** (`BalanceChartView`): the evolution of the balance over the
+  period (or over the last 30 days in day view), one 2px line per visible
+  account in its colour and a 3px line for the total, drawn with a
+  `CustomPainter` (no charting dependency), over a recessive grid with
+  compact y labels and the first, middle and last days on x. With a single
+  visible account only that line is drawn. Hovering, tapping or dragging
+  across it moves a crosshair, and the readout above the plot shows that
+  day's date, total and each account's name and balance (the last day when
+  nothing is hovered). Account colours are the app's accent colours, and
+  some pairs aren't safe for colour-blind readers (orange/green) or light
+  backgrounds (yellow), so the readout always names each account next to
+  its colour rather than relying on colour alone; new accounts default to
+  the safest order (`AccountColor.defaultOrder`).
+- The floating **New movement** button opens
+  `/kakebo/movements/new?date=<day>`, preset to the selected day in day
+  view, or today. With no accounts yet, the page asks to create one first
+  and links to `/kakebo/accounts`.
+
+#### Movements (`/kakebo/movements/new`, `/kakebo/movements/:id`)
+
+`MovementFormContainer` → `MovementFormView`, backed by
+`MovementFormStateService`
+(`application/movement/movement_form_state_service.dart`), which loads
+the accounts, the categories and (when editing) the movement. The form:
+a kind switch (Expense / Income / Transfer, fixed once created, mirroring
+the domain), the amount (`12,50` or `12.50`), the date (a date picker), the
+account (for a transfer, "From" and "To"), the category (only those of the
+matching kind, or "No category"; hidden for transfers), and the concept.
+`validateMovementInputUtil` checks it with the domain's `MovementAmount`,
+`MovementConcept`, `MovementCategoryPolicy` and the transfer rule before
+anything is written. Saving goes back to the calendar; on an existing
+movement the trash icon deletes it after a confirmation.
+
+#### Accounts and categories (`/kakebo/accounts`, `/kakebo/categories`)
+
+- **Accounts** (`AccountsContainer` → `AccountsView`, backed by
+  `AccountsStateService`): each account with its colour, its opening
+  balance, its current balance and how many movements it has, then the
+  total. "New account" and the pencil open the same dialog
+  (`showAccountDialog`): name, colour (the first unused one by default) and
+  opening balance, validated with `AccountName` and `Money`. Deleting an
+  account asks for confirmation, saying how many movements go with it, and
+  then deletes the account and **every movement touching it**, including
+  transfers to or from it (a transfer with a missing side would make the
+  other account's history wrong). `deleteAccount` does that in
+  `WriteBatch`es of at most 450, movements first, the account last.
+- **Categories** (`CategoriesContainer` → `CategoriesView`, backed by
+  `CategoriesStateService`): income and expense categories in two lists,
+  sorted by name, each with how many movements use it. "New category"
+  asks for a name and a kind; the pencil renames. Deleting a category
+  keeps its movements: `deleteCategory` clears their `category_id` (they
+  show as "No category") and then deletes the category.
+
+#### Navigation
+
+**Kakebo** comes after Tasks in the header: "Calendar" (`/kakebo`, also
+its home), "Accounts", "Categories" and "New movement". The shell's add
+menu gets a **New movement** option, and every `/kakebo` route hides the
+shell's add button (`_isKakeboRoute`), since the calendar has its own.
+`firestore.rules` gives the three collections the same owner-only rule
+as every other collection.
+
 ### Home vs. "All items" vs. "Completed"
 
 Home shows the 10 most-recently-added items (`homeItemCount` in
@@ -903,6 +1053,9 @@ redirect decision, rather than flashing `/login` first.
   `ThemeStateService` (light/dark/system), and `ItemViewModeStateService`
   (list/two-columns/grid — instantiated once per page rather than as a
   single app-wide singleton, so each list page keeps its own choice).
+  The kakebo module adds `KakeboCalendarStateService`,
+  `MovementFormStateService`, `AccountsStateService` and
+  `CategoriesStateService`.
   The notes module adds `NotesBrowserStateService`,
   `PinnedNotesStateService`, `LatestNotesStateService`,
   `AddNoteStateService`, `EditNoteStateService`,

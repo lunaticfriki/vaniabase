@@ -20,6 +20,9 @@ bool _isNotesRoute(String? path) =>
 bool _isTasksRoute(String? path) =>
     path == '/tasks' || (path?.startsWith('/tasks/') ?? false);
 
+bool _isKakeboRoute(String? path) =>
+    path == '/kakebo' || (path?.startsWith('/kakebo/') ?? false);
+
 class AppShellView extends StatelessWidget {
   const AppShellView({required this.state, required this.child, super.key});
 
@@ -32,7 +35,8 @@ class AppShellView extends StatelessWidget {
     final path = state.fullPath;
     if (_addItemFabHiddenRoutes.contains(path) ||
         _isNotesRoute(path) ||
-        _isTasksRoute(path)) {
+        _isTasksRoute(path) ||
+        _isKakeboRoute(path)) {
       return null;
     }
     return AddMenuFabView(
@@ -49,6 +53,12 @@ class AppShellView extends StatelessWidget {
           label: 'New task',
           icon: Pixel.checklist,
           onTap: () => context.push('/tasks/new'),
+        ),
+        AddMenuAction(
+          id: 'movement',
+          label: 'New movement',
+          icon: Pixel.euro,
+          onTap: () => context.push('/kakebo/movements/new'),
         ),
         AddMenuAction(
           id: 'item',
@@ -88,6 +98,12 @@ class AppShellView extends StatelessWidget {
               onNavigateTasks: () => context.go('/tasks'),
               onNavigateNewTask: () => context.push('/tasks/new'),
               onNavigateCompletedTasks: () => context.go('/tasks/completed'),
+              onNavigateKakebo: () => context.go('/kakebo'),
+              onNavigateKakeboAccounts: () => context.go('/kakebo/accounts'),
+              onNavigateKakeboCategories: () =>
+                  context.go('/kakebo/categories'),
+              onNavigateNewMovement: () =>
+                  context.push('/kakebo/movements/new'),
               onLogout: () async {
                 await context.read<SessionStateService>().clear();
                 if (context.mounted) context.go('/login');

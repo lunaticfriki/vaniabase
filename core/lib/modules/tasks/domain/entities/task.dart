@@ -21,7 +21,8 @@ class Task {
     TaskImportance importance = TaskImportance.low,
   }) {
     final now = Timestamp.now();
-    return Task._(TaskId.generate(), ownerId, now, name, importance, false, now);
+    return Task._(
+        TaskId.generate(), ownerId, now, name, importance, false, now);
   }
 
   factory Task.fromPersistence({

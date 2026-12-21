@@ -37,6 +37,7 @@ void main() {
     VoidCallback? onNavigateNotes,
     VoidCallback? onNavigateNoteFolders,
     VoidCallback? onNavigatePinnedNotes,
+    VoidCallback? onNavigateKakeboAccounts,
   }) {
     return MultiBlocProvider(
       providers: [
@@ -66,6 +67,10 @@ void main() {
             onNavigateTasks: () {},
             onNavigateNewTask: () {},
             onNavigateCompletedTasks: () {},
+            onNavigateKakebo: () {},
+            onNavigateKakeboAccounts: onNavigateKakeboAccounts ?? () {},
+            onNavigateKakeboCategories: () {},
+            onNavigateNewMovement: () {},
             onLogout: () {},
           ),
         ),
@@ -147,6 +152,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(navigatedToPinned, isTrue);
+  });
+
+  testWidgets('wide screen: the Kakebo dropdown lists its pages', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var navigatedToAccounts = false;
+
+    await tester.pumpWidget(
+      buildApp(onNavigateKakeboAccounts: () => navigatedToAccounts = true),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kakebo'));
+    await tester.pumpAndSettle();
+
+    for (final label in [
+      'Calendar',
+      'Accounts',
+      'Categories',
+      'New movement',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    await tester.tap(find.text('Accounts'));
+    await tester.pumpAndSettle();
+
+    expect(navigatedToAccounts, isTrue);
   });
 
   testWidgets('wide screen: Folders opens the folder browser', (tester) async {
@@ -371,6 +406,10 @@ void main() {
               onNavigateTasks: () {},
               onNavigateNewTask: () {},
               onNavigateCompletedTasks: () {},
+              onNavigateKakebo: () {},
+              onNavigateKakeboAccounts: () {},
+              onNavigateKakeboCategories: () {},
+              onNavigateNewMovement: () {},
               onLogout: () {},
             ),
           ),
@@ -426,6 +465,10 @@ void main() {
             onNavigateTasks: () {},
             onNavigateNewTask: () {},
             onNavigateCompletedTasks: () {},
+            onNavigateKakebo: () {},
+            onNavigateKakeboAccounts: () {},
+            onNavigateKakeboCategories: () {},
+            onNavigateNewMovement: () {},
             onLogout: () {},
           ),
         ),

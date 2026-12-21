@@ -26,5 +26,23 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.auth.uid == request.resource.data.owner_id;
     }
+    match /kakebo_accounts/{accountId} {
+      allow read, update, delete: if request.auth != null
+        && request.auth.uid == resource.data.owner_id;
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.owner_id;
+    }
+    match /kakebo_categories/{categoryId} {
+      allow read, update, delete: if request.auth != null
+        && request.auth.uid == resource.data.owner_id;
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.owner_id;
+    }
+    match /kakebo_movements/{movementId} {
+      allow read, update, delete: if request.auth != null
+        && request.auth.uid == resource.data.owner_id;
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.owner_id;
+    }
   }
 }

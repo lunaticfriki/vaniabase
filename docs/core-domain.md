@@ -226,6 +226,144 @@ Repository port: `TaskRepository`
 (`modules/tasks/domain/repositories/task_repository.dart`), with
 `listByOwner(ownerId, completed:)`.
 
+## Kakebo — money across bank accounts, day by day
+
+The fifth bounded context, named after the Japanese household ledger but
+deliberately not a classic one: instead of a monthly budget sheet, it's a
+calendar of money. A user keeps several **bank accounts**, records
+**movements** (incomes, expenses and transfers between their own
+accounts) on calendar days, and sorts incomes and expenses into their own
+**categories**. Everything is in euros, stored as integer cents so no sum
+ever drifts by a rounding error. Three entities, stored as three flat
+Firestore collections (`kakebo_accounts`, `kakebo_categories`,
+`kakebo_movements`).
+
+Value objects (`modules/kakebo/domain/value_objects/`):
+
+- **Money** (`money.dart`) — a signed amount of cents, at most
+  ±999,999,999.99 (`MoneyOutOfRangeError` beyond). `Money.parse` reads
+  what a person types: digits, an optional sign, and up to two decimals
+  after either `.` or `,` (`12`, `12,5`, `-3.40`); thousands separators
+  are rejected (`InvalidMoneyError`) rather than guessed, since `1.234`
+  could mean either. It adds, subtracts, negates and compares.
+- **MovementAmount** (`movement_amount.dart`) — the size of a movement:
+  a `Money` that must be greater than zero
+  (`NonPositiveMovementAmountError`). Whether money comes in or goes out
+  is the movement's kind, never the amount's sign.
+- **CalendarDay** (`calendar_day.dart`) — a date with no time or time
+  zone (year, month, day), stored as `yyyy-MM-dd`. A movement happens on a
+  day, not at an instant, so a late-night expense never slides into the
+  next day when read in another time zone. It knows its week (starting on
+  Monday), month and year bounds, adds days and months (clamping 31 Jan +
+  1 month to 28/29 Feb) and orders itself.
+- **AccountName** (`modules/kakebo/domain/value_objects/account_name.dart`) / **CategoryName**
+  (`modules/kakebo/domain/value_objects/category_name.dart`) — 1-50 characters, trimmed.
+- **MovementConcept** (`modules/kakebo/domain/value_objects/movement_concept.dart`) — free text describing a movement, up to 200
+  characters, empty allowed.
+- **AccountColor** (`modules/kakebo/domain/value_objects/account_color.dart`) — one of the app's accent colours (purple, magenta,
+  yellow, blue, green, orange, teal), so each account can be told apart on
+  the calendar and the chart. `AccountColor.firstUnused` picks the first
+  colour no other account uses yet, in `AccountColor.defaultOrder` (blue,
+  magenta, orange, purple, teal, green, yellow), as the default for a new
+  account. That order puts first the colours that stay distinguishable
+  for colour-blind readers and on both light and dark backgrounds, so the
+  first three accounts are told apart safely without anyone choosing.
+- **CategoryKind** (`modules/kakebo/domain/value_objects/category_kind.dart`: `income`, `expense`) and
+  **MovementKind** (`modules/kakebo/domain/value_objects/movement_kind.dart`: `income`, `expense`,
+  `transfer`); `MovementKind.categoryKind` says which
+  categories fit a movement (none for a transfer), and
+  `MovementKind.effectSign` is the one rule for which way money moves
+  (see `effectOn` below).
+- **KakeboPeriod** (`kakebo_period.dart`) — a `KakeboView` (`day`,
+  `week`, `month`, `year`) plus an anchor day: its `start`/`end` (weeks run
+  Monday to Sunday), its `days`, and the `previous`/`next` period of the
+  same size. `chartStart` is the start, except for a single day, whose
+  evolution is shown over the 30 days ending on it (one point isn't an
+  evolution).
+- `AccountId` (`modules/kakebo/domain/value_objects/account_id.dart`), `CategoryId`
+  (`modules/kakebo/domain/value_objects/category_id.dart`), `MovementId` (`modules/kakebo/domain/value_objects/movement_id.dart`) —
+  UUID v4 ids, like the other modules'.
+
+**BankAccount** (`modules/kakebo/domain/entities/bank_account.dart`) — an
+owner, a name, a colour and an **opening balance** (`Money`, may be
+negative for an overdrawn account): what the account held before the first
+recorded movement, so a running balance can start from real money instead
+of zero. `rename`, `recolor` and `changeOpeningBalance` bump `updatedAt`
+only when something changes.
+
+**MovementCategory**
+(`modules/kakebo/domain/entities/movement_category.dart`) — an owner, a
+name and a fixed `CategoryKind`. A category is for incomes or for
+expenses, never both, and its kind can't change afterwards (that would
+silently re-file every movement using it); only `rename` exists.
+
+**Movement** (`modules/kakebo/domain/entities/movement.dart`) — an owner, a
+kind, a `CalendarDay`, a `MovementAmount`, the account it happens in, an
+optional category and a concept. Built with `Movement.income`,
+`Movement.expense` or `Movement.transfer`:
+
+- A **transfer** moves money between two of the user's own accounts
+  (`accountId` → `toAccountId`). The two must differ
+  (`TransferToSameAccountError`) and a transfer never has a category
+  (`TransferCannotBeCategorizedError`): it's neither something earned nor
+  something spent, so it changes each account's balance but not the
+  combined total, nor any income or expense figure.
+- `effectOn(account)` is the rule every balance is built from: an income
+  adds its amount to its account, an expense subtracts it, a transfer
+  subtracts from the source and adds to the destination; any other account
+  is unaffected. It's `MovementKind.effectSign` times the amount, the same
+  rule `KakeboLedger` uses.
+- `reschedule`, `changeAmount`, `describe`, `categorize` and
+  `moveToAccounts` edit it, bumping `updatedAt` only on a real change and
+  re-checking the transfer rules. The kind is fixed once created.
+
+**MovementCategoryPolicy**
+(`modules/kakebo/domain/services/movement_category_policy.dart`) — the
+rule between a movement and a category, which neither owns alone: an
+income needs an income category and an expense an expense one
+(`CategoryKindMismatchError`); a transfer takes none. The errors live in
+`modules/kakebo/domain/errors/kakebo_errors.dart`.
+
+Repository ports: `BankAccountRepository`
+(`modules/kakebo/domain/repositories/bank_account_repository.dart`),
+`MovementCategoryRepository`
+(`modules/kakebo/domain/repositories/movement_category_repository.dart`)
+and `MovementRepository`
+(`modules/kakebo/domain/repositories/movement_repository.dart`).
+
+### The ledger
+
+A day's **total** is the running balance: an account's opening balance
+plus the effect of every movement up to and including that day, summed
+over the accounts being looked at. A day's **net** is its incomes minus
+its expenses.
+
+**KakeboLedger** (`modules/kakebo/domain/services/kakebo_ledger.dart`) is
+the domain service that computes both. Like `SearchTerm`, it works on
+plain keys rather than entities, so the frontend can feed it its read
+models (whose ids are Firestore's, not UUIDs): a `LedgerAccount` (key,
+opening cents) per account and a `LedgerEntry` (kind, day, amount, account
+key, destination key) per movement.
+
+- Built once, it keeps for each account the days that account changed and
+  the cumulative change up to each, so `balanceOf(account, day)` (end of
+  that day) is the opening balance plus a binary search.
+- `totalAt` and `balancesAt` sum or list the selected accounts;
+  `series(from, to, accounts)` gives one `KakeboBalancePoint` per day
+  (per-account and total), for a chart.
+- `flowOn(day, accounts)` / `flowBetween(from, to, accounts)` give a
+  **KakeboFlow**: incomes, expenses, and transfers in and out. `net` is
+  incomes minus expenses. A transfer between two selected accounts cancels
+  out and doesn't appear; one between a selected and an unselected account
+  shows as a transfer in or out, since it does change the selected
+  balance. So, for any selection, the total at the end of a period always
+  equals the total before it plus the flow's `balanceChangeCents`.
+- Entries pointing at an account the ledger doesn't know (deleted, or
+  never there) move no balance and appear in no flow.
+
+How the calendar uses it is described in
+[frontend-app.md](frontend-app.md#kakebo).
+
 ## Shared building blocks
 
 `shared/` holds the handful of concepts that don't belong to either

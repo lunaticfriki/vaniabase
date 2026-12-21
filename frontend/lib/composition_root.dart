@@ -9,6 +9,13 @@ import 'package:frontend/modules/identity/application/identity_write_service.dar
 import 'package:frontend/modules/identity/application/remembered_accounts_repository.dart';
 import 'package:frontend/modules/identity/infrastructure/firebase_identity_repository.dart';
 import 'package:frontend/modules/identity/infrastructure/local_remembered_accounts_repository.dart';
+import 'package:frontend/modules/kakebo/application/account/bank_account_read_service.dart';
+import 'package:frontend/modules/kakebo/application/account/bank_account_write_service.dart';
+import 'package:frontend/modules/kakebo/application/category/movement_category_read_service.dart';
+import 'package:frontend/modules/kakebo/application/category/movement_category_write_service.dart';
+import 'package:frontend/modules/kakebo/application/movement/movement_read_service.dart';
+import 'package:frontend/modules/kakebo/application/movement/movement_write_service.dart';
+import 'package:frontend/modules/kakebo/infrastructure/firestore_kakebo_repository.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_read_service.dart';
 import 'package:frontend/modules/notes/application/folder/note_folder_write_service.dart';
 import 'package:frontend/modules/notes/application/note/note_read_service.dart';
@@ -120,5 +127,30 @@ Future<void> configureDependencies() async {
   );
   getIt.registerFactory<TaskWriteService>(
     () => getIt<FirestoreTaskRepository>(),
+  );
+
+  getIt.registerLazySingleton<FirestoreKakeboRepository>(
+    () => FirestoreKakeboRepository(
+      getIt<FirebaseFirestore>(),
+      getIt<FirebaseAuth>(),
+    ),
+  );
+  getIt.registerFactory<BankAccountReadService>(
+    () => getIt<FirestoreKakeboRepository>(),
+  );
+  getIt.registerFactory<BankAccountWriteService>(
+    () => getIt<FirestoreKakeboRepository>(),
+  );
+  getIt.registerFactory<MovementCategoryReadService>(
+    () => getIt<FirestoreKakeboRepository>(),
+  );
+  getIt.registerFactory<MovementCategoryWriteService>(
+    () => getIt<FirestoreKakeboRepository>(),
+  );
+  getIt.registerFactory<MovementReadService>(
+    () => getIt<FirestoreKakeboRepository>(),
+  );
+  getIt.registerFactory<MovementWriteService>(
+    () => getIt<FirestoreKakeboRepository>(),
   );
 }
